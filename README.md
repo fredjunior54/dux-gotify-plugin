@@ -4,7 +4,7 @@
 
 A Gotify notification center for Dux Shell.
 
-**Version: 0.1.0**
+**Version: 0.1.1**
 
 This **Dux Shell composite plugin** combines a bar widget and a native notification center. It uses one WebSocket connection across all bars and monitors. Message history stays on the Gotify server, with no external service or local message database.
 

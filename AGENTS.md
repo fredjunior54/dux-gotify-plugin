@@ -3,7 +3,7 @@
 ## Project
 
 - This is a native Dux Shell composite plugin written in QML for Quickshell. The plugin ID is `gotify`; the minimum supported Dux Shell version is declared in `plugin.json`. Use American English for project artifacts and UI copy.
-- `plugin.json` registers the daemon, bar widget, and settings. Keep the version shown in `README.md` in sync with the manifest.
+- `plugin.json` registers the daemon, bar widget, and settings. Its `version` field is the source of truth; `README.md` displays the same version.
 - `GotifyDaemon.qml` owns the single WebSocket, asynchronous REST requests, and shared state. `GotifyWidget.qml` reads that state from each bar instance. `GotifyCenter.qml` renders the native slideout content. `GotifySettings.qml` uses Dux's native plugin settings.
 
 ## Implementation
@@ -16,3 +16,9 @@
 
 - For QML changes, run `qmllint` with the Dux and Quickshell import paths and check the plugin with `dms ipc call plugins reload gotify` in an isolated or disposable profile.
 - Use a disposable Gotify client and application for network and deletion tests. For changes to connection handling, check live delivery, reconnection, pagination, and that multiple widget instances share one stream. Run `git diff --check` before committing.
+
+## Versioning and delivery
+
+1. At the end of every iteration that changes source code or documentation, run `./scripts/bump-version.sh` once before committing. It increments only the patch version in `plugin.json` and synchronizes `README.md`. Keep any other files that display the version in sync. Only the project owner can change the major or minor version.
+2. Review the diff and stage only the intended changes, including the version bump. Commit with a short American English Conventional Commit subject that describes the work and includes a relevant emoji (for example, `fix: recover missed notifications 🔔`).
+3. Push the commit to the project remote. If the push fails, report it and stop.
