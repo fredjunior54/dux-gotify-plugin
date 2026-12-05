@@ -2,7 +2,6 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
-import qs.Modules.Settings.Widgets
 
 PluginSettings {
     id: root
@@ -104,11 +103,12 @@ PluginSettings {
         onValueChanged: value => root.saveValue("NOTIFICATION_CENTER_POSITION", value)
     }
 
-    SettingsLinkRow {
+    DDropdown {
         width: parent.width
-        title: "Plugin Source Code"
-        subtitle: url
-        iconName: "code"
-        url: "https://github.com/fredjunior54/dux-gotify-plugin"
+        text: "Notification center background"
+        options: ["Dux default", "Transparent"]
+        optionValues: ["default", "transparent"]
+        currentValue: root.loadValue("NOTIFICATION_CENTER_BACKGROUND", "default") === "transparent" ? "transparent" : "default"
+        onValueChanged: value => root.saveValue("NOTIFICATION_CENTER_BACKGROUND", value)
     }
 }

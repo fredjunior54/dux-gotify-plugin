@@ -14,39 +14,50 @@ FocusScope {
     property string confirmationLabel: ""
     readonly property bool hovered: presence.hovered
     readonly property bool engaged: hovered || Window.active || confirmationPath !== ""
-    readonly property int arrivalDuration: 750
+    readonly property int arrivalDuration: 1000
+    readonly property int arrivalFade: 650
+    readonly property int arrivalEligibility: 350
+    property var arrivalCandidates: new Map()
     property var arrivalEnds: new Map()
     signal closeRequested
+    signal keyboardActivity
 
     function showArrivals(ids) {
-        if (!history.visible)
+        if (!history.visible || !history.atYBeginning)
             return;
-        history.forceLayout();
         const now = Date.now();
+        const candidates = new Map(Array.from(arrivalCandidates).filter(([, end]) => end > now));
+        for (const id of ids)
+            candidates.set(id, now + arrivalEligibility);
+        arrivalCandidates = candidates;
+        arrivalExpiry.restart();
+    }
+
+    function consumeArrival(id) {
+        const now = Date.now();
+        if ((arrivalCandidates.get(id) ?? 0) <= now)
+            return;
+        arrivalCandidates.delete(id);
         const next = new Map(Array.from(arrivalEnds).filter(([, end]) => end > now));
-        for (const id of ids) {
-            const index = daemon.messages.findIndex(message => message.id === id);
-            const card = index >= 0 ? history.itemAtIndex(index) : null;
-            if (card && card.y + card.height > history.contentY && card.y < history.contentY + history.height)
-                next.set(id, now + arrivalDuration);
-        }
+        next.set(id, now + arrivalDuration);
         arrivalEnds = next;
-        if (next.size)
-            arrivalExpiry.restart();
+        arrivalExpiry.restart();
     }
 
     function clearArrivals() {
         arrivalExpiry.stop();
+        arrivalCandidates = new Map();
         arrivalEnds = new Map();
     }
 
     Timer {
         id: arrivalExpiry
-        interval: root.arrivalDuration
+        interval: root.arrivalDuration + root.arrivalEligibility
         onTriggered: root.clearArrivals()
     }
 
     HoverHandler { id: presence }
+    Keys.onShortcutOverride: root.keyboardActivity()
     Keys.onEscapePressed: {
         if (confirmationPath)
             confirmationPath = "";
@@ -143,20 +154,32 @@ FocusScope {
                 readonly property real arrivalEnd: root.arrivalEnds.get(message.id) ?? 0
                 readonly property bool reduceMotion: SettingsData.reduceMotion || Theme.currentAnimationSpeed === SettingsData.AnimationSpeed.None
 
+                readonly property bool arrivalEligible: root.arrivalCandidates.has(message.id) && visible && history.visible
+                    && history.atYBeginning && y + height > history.contentY && y < history.contentY + history.height
+
+                function tryArrival() {
+                    if (arrivalEligible)
+                        root.consumeArrival(message.id);
+                }
+
                 function updateArrival() {
-                    fade.stop();
+                    pulse.stop();
                     const remaining = Math.max(0, arrivalEnd - Date.now());
-                    accent.opacity = reduceMotion ? Number(remaining > 0) : remaining / root.arrivalDuration;
+                    accent.opacity = remaining ? (reduceMotion ? 1 : Math.min(1, remaining / root.arrivalFade)) : 0;
                     if (remaining) {
-                        fade.to = reduceMotion ? 1 : 0;
-                        fade.duration = remaining;
-                        fade.start();
+                        hold.duration = reduceMotion ? remaining : Math.max(0, remaining - root.arrivalFade);
+                        fade.duration = reduceMotion ? 0 : Math.min(remaining, root.arrivalFade);
+                        pulse.start();
                     }
                 }
 
+                onArrivalEligibleChanged: Qt.callLater(tryArrival)
                 onArrivalEndChanged: updateArrival()
                 onReduceMotionChanged: updateArrival()
-                Component.onCompleted: updateArrival()
+                Component.onCompleted: {
+                    updateArrival();
+                    Qt.callLater(tryArrival);
+                }
 
                 HoverHandler { id: cardHover }
 
@@ -166,16 +189,22 @@ FocusScope {
                     radius: card.radius
                     color: "transparent"
                     border.color: Theme.primary
-                    border.width: 2
+                    border.width: 3
                     opacity: 0
                     z: 1
                 }
 
-                NumberAnimation {
-                    id: fade
-                    target: accent
-                    property: "opacity"
-                    onFinished: accent.opacity = 0
+                SequentialAnimation {
+                    id: pulse
+
+                    PauseAnimation { id: hold }
+
+                    NumberAnimation {
+                        id: fade
+                        target: accent
+                        property: "opacity"
+                        to: 0
+                    }
                 }
 
                 ColumnLayout {

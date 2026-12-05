@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.6</strong></p>
+<p align="center"><strong>Version 0.1.7</strong></p>
 
 > A Gotify notification center for Dux Shell.
 
@@ -25,6 +25,14 @@ ln -s "$PWD" "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/gotify"
 
 Open **Dux Settings → Plugins** and enable **Gotify**. If the plugin does not appear, reopen Dux Settings. If you installed an earlier version, you can remove the old Gotify widget in **Bar Settings**.
 
+To show the clickable GitHub link under Dux's **Plugin details**, optionally register the [Gotify repository](https://github.com/fredjunior54/dux-gotify-plugin) with Dux:
+
+```bash
+dms registry add gotify https://github.com/fredjunior54/dux-gotify-plugin.git
+```
+
+Keep the existing plugin symlink. Open the **Plugins** list in Dux Settings to refresh registry metadata, then open **Gotify → Plugin details**.
+
 ## ⚙️ Configure
 
 In **Dux Settings → Plugins → Gotify**, enter the **Gotify server URL** and a **client token** from Gotify's **Clients** page, then select **Apply**. Use the final HTTPS URL, including any deployment subpath. **Apply** tests both the API and the WebSocket before saving. If the test fails, the form shows what to check and keeps your draft for another attempt. Successful setup starts live notifications without restarting Dux Shell. HTTP is supported for local testing but does not protect credentials or messages in transit.
@@ -34,6 +42,8 @@ Once configured, select **Revoke** to disconnect and clear the saved token from 
 Dux stores the token in `plugin_settings.json` in plain text; the password field only masks it on screen. Keep that file private. The Gotify WebSocket uses a query parameter for authentication, so keep query strings out of server and proxy access logs.
 
 Set **Notification center position** to **Right** (the default) or **Left** in the Gotify plugin settings. It applies immediately without reconnecting and does not change Dux's global popup position.
+
+Set **Notification center background** to **Dux default** (the default) or **Transparent**. Transparent removes the panel backdrop without fading card surfaces or text. Dux's **Connected** surface effect uses a shared background and takes precedence. Revoking credentials does not reset either display preference.
 
 ## 🔔 Use
 
@@ -45,7 +55,7 @@ dms ipc call gotify toggle
 
 This opens the center on the focused monitor or closes it if it is already open. It does not disable the plugin or require a bar widget.
 
-- A live message opens a preview and plays the Dux notification sound, subject to the shell's sound and mute settings. The preview uses the Dux normal notification timeout and stays open while you interact with it. A manually opened center stays open until dismissed.
+- A live message opens a preview and plays the Dux notification sound, subject to the shell's sound and mute settings. The center closes after the Dux normal notification timeout if left unattended, whether opened automatically or by shortcut (five seconds if the Dux timeout is disabled). Moving the pointer over the center cancels the timeout. Move it away or press the shortcut again to close.
 - The center shows messages from **all applications**, newest first. Hover over any card to highlight it. A new live message briefly accents the border of its card; opening or paging through history does not replay the effect.
 - Select **Load older messages** for more history. The trash icon deletes one message. **Clear all** deletes all messages from the server after confirmation.
 - Messages marked as Markdown by the sender are rendered as Markdown. Application icons refresh when the center opens or reconnects.

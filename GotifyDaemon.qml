@@ -27,7 +27,7 @@ PluginComponent {
     property bool historyBusy: false
     property bool deleting: false
     property bool hasMore: true
-    readonly property bool viewing: panel.isVisible && (!preview || panel.loadedItem?.engaged === true)
+    readonly property bool viewing: panel.isVisible && (!preview || panelHover.hovered || panel.loadedItem?.engaged === true)
 
     readonly property string position: pluginData.NOTIFICATION_CENTER_POSITION === "left" ? "left" : "right"
     property string observedUrl: ""
@@ -47,6 +47,8 @@ PluginComponent {
     property var recentLive: new Set()
     property var newestLive: 0
     property bool preview: false
+    property bool pointerVisited: false
+    readonly property bool transparentBackground: pluginData.NOTIFICATION_CENTER_BACKGROUND === "transparent"
 
     onPluginDataChanged: Qt.callLater(applySettings)
     onViewingChanged: acknowledge()
@@ -137,6 +139,7 @@ PluginComponent {
             return;
         resetConnection(baseUrl, "");
         dismissTimer.stop();
+        leaveTimer.stop();
         if (panel.isVisible)
             panel.hide();
         pluginService.savePluginData(pluginId, "GOTIFY_CLIENT_TOKEN", "");
@@ -365,7 +368,7 @@ PluginComponent {
                 showCenter(screen, true);
             else
                 clearArrivals();
-        } else if (preview && !panel.loadedItem?.engaged && SettingsData.notificationTimeoutNormal > 0) {
+        } else if (!pointerVisited && !panelHover.hovered && !panel.loadedItem?.confirmationPath) {
             dismissTimer.restart();
         }
     }
@@ -534,12 +537,11 @@ PluginComponent {
             return;
         panel.modelData = screen;
         preview = automatic;
+        pointerVisited = false;
         panel.show();
         refreshApplications();
         if (!historyReady)
             loadMore();
-        if (automatic && SettingsData.notificationTimeoutNormal > 0)
-            dismissTimer.restart();
     }
 
     function toggleCenter(screen) {
@@ -575,10 +577,31 @@ PluginComponent {
         }
     }
 
+    function updateDismissal() {
+        dismissTimer.stop();
+        leaveTimer.stop();
+        if (!panel.isVisible)
+            return;
+        if (panelHover.hovered)
+            pointerVisited = true;
+        if (panelHover.hovered || panel.loadedItem?.confirmationPath)
+            return;
+        if (pointerVisited)
+            leaveTimer.restart();
+        else
+            dismissTimer.restart();
+    }
+
     Timer {
         id: dismissTimer
-        interval: SettingsData.notificationTimeoutNormal
-        onTriggered: if (root.preview && !panel.loadedItem?.engaged) panel.hide()
+        interval: SettingsData.notificationTimeoutNormal > 0 ? SettingsData.notificationTimeoutNormal : 5000
+        onTriggered: if (!panelHover.hovered && !panel.loadedItem?.confirmationPath) panel.hide()
+    }
+
+    Timer {
+        id: leaveTimer
+        interval: 200
+        onTriggered: if (!panelHover.hovered && !panel.loadedItem?.confirmationPath) panel.hide()
     }
 
     DSlideout {
@@ -586,10 +609,18 @@ PluginComponent {
         title: "Gotify"
         layerNamespace: "dms:plugins:gotify"
         triggerUsesOverlayLayer: true
-        WlrLayershell.keyboardFocus: isVisible && (!root.preview || loadedItem?.hovered)
+        WlrLayershell.keyboardFocus: isVisible && (!root.preview || panelHover.hovered)
             && !ModalManager.currentModalsByScreen[modelData?.name ?? ""] ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         slideEdge: root.position
+        customTransparency: root.transparentBackground ? 0 : -1
+
+        HoverHandler {
+            id: panelHover
+            onHoveredChanged: root.updateDismissal()
+        }
+
         onRevealed: {
+            root.updateDismissal();
             if (root.pendingArrivals.length) {
                 arrivalTimer.interval = 150;
                 arrivalTimer.restart();
@@ -601,19 +632,19 @@ PluginComponent {
             if (loadedItem)
                 loadedItem.confirmationPath = "";
             dismissTimer.stop();
+            leaveTimer.stop();
         }
 
         content: Component {
             GotifyCenter {
                 daemon: root
                 onCloseRequested: panel.hide()
-                onEngagedChanged: {
-                    if (!root.preview || !panel.isVisible)
-                        return;
-                    if (engaged)
-                        dismissTimer.stop();
-                    else if (SettingsData.notificationTimeoutNormal > 0)
+                onConfirmationPathChanged: root.updateDismissal()
+                onKeyboardActivity: {
+                    if (panel.isVisible && !panelHover.hovered && !confirmationPath) {
+                        leaveTimer.stop();
                         dismissTimer.restart();
+                    }
                 }
             }
         }
