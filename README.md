@@ -1,10 +1,12 @@
-![dux-gotify-plugin logo](assets/dux-gotify-plugin-logo.png)
+<p align="center">
+  <img src="assets/dux-gotify-plugin-logo.png" alt="dux-gotify-plugin logo">
+</p>
 
-# dux-gotify-plugin
+<h1 align="center">dux-gotify-plugin</h1>
 
-A Gotify notification center for Dux Shell.
+<p align="center"><strong>Version 0.1.2</strong></p>
 
-**Version: 0.1.1**
+> A Gotify notification center for Dux Shell.
 
 This **Dux Shell composite plugin** combines a bar widget and a native notification center. It uses one WebSocket connection across all bars and monitors. Message history stays on the Gotify server, with no external service or local message database.
 
