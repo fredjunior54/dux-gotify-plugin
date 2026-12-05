@@ -14,7 +14,37 @@ FocusScope {
     property string confirmationLabel: ""
     readonly property bool hovered: presence.hovered
     readonly property bool engaged: hovered || Window.active || confirmationPath !== ""
+    readonly property int arrivalDuration: 750
+    property var arrivalEnds: new Map()
     signal closeRequested
+
+    function showArrivals(ids) {
+        if (!history.visible)
+            return;
+        history.forceLayout();
+        const now = Date.now();
+        const next = new Map(Array.from(arrivalEnds).filter(([, end]) => end > now));
+        for (const id of ids) {
+            const index = daemon.messages.findIndex(message => message.id === id);
+            const card = index >= 0 ? history.itemAtIndex(index) : null;
+            if (card && card.y + card.height > history.contentY && card.y < history.contentY + history.height)
+                next.set(id, now + arrivalDuration);
+        }
+        arrivalEnds = next;
+        if (next.size)
+            arrivalExpiry.restart();
+    }
+
+    function clearArrivals() {
+        arrivalExpiry.stop();
+        arrivalEnds = new Map();
+    }
+
+    Timer {
+        id: arrivalExpiry
+        interval: root.arrivalDuration
+        onTriggered: root.clearArrivals()
+    }
 
     HoverHandler { id: presence }
     Keys.onEscapePressed: {
@@ -52,34 +82,11 @@ FocusScope {
         spacing: Theme.spacingM
         visible: !confirmation.visible
 
-        DDropdown {
-            Layout.fillWidth: true
-            compactMode: true
-            options: ["All applications"].concat(root.daemon.applications.map(app => app.name))
-            optionValues: ["0"].concat(root.daemon.applications.map(app => String(app.id)))
-            currentValue: String(root.daemon.applicationId)
-            dropdownWidth: width
-            Accessible.name: "Filter by application"
-            onValueChanged: value => root.daemon.selectApplication(Number(value))
-        }
-
-        RowLayout {
-            spacing: Theme.spacingS
-
-            DButton {
-                text: "Clear application messages"
-                variant: "text"
-                visible: root.daemon.applicationId !== 0
-                enabled: root.daemon.connected && !root.daemon.deleting
-                onClicked: root.confirm(root.daemon.messagePath(), text)
-            }
-
-            DButton {
-                text: "Clear all"
-                variant: "text"
-                enabled: root.daemon.connected && !root.daemon.deleting
-                onClicked: root.confirm("/message", text)
-            }
+        DButton {
+            text: "Clear all"
+            variant: "text"
+            enabled: root.daemon.connected && !root.daemon.deleting
+            onClicked: root.confirm("/message", text)
         }
 
         StyledText {
@@ -129,9 +136,47 @@ FocusScope {
                 width: history.width
                 implicitHeight: details.implicitHeight + Theme.spacingM * 2
                 radius: Theme.cornerRadiusM
-                color: Theme.cardSurface
+                color: cardHover.hovered ? Theme.surfaceContainerHigh : Theme.cardSurface
                 border.color: Theme.outlineVariant
                 border.width: 1
+
+                readonly property real arrivalEnd: root.arrivalEnds.get(message.id) ?? 0
+                readonly property bool reduceMotion: SettingsData.reduceMotion || Theme.currentAnimationSpeed === SettingsData.AnimationSpeed.None
+
+                function updateArrival() {
+                    fade.stop();
+                    const remaining = Math.max(0, arrivalEnd - Date.now());
+                    accent.opacity = reduceMotion ? Number(remaining > 0) : remaining / root.arrivalDuration;
+                    if (remaining) {
+                        fade.to = reduceMotion ? 1 : 0;
+                        fade.duration = remaining;
+                        fade.start();
+                    }
+                }
+
+                onArrivalEndChanged: updateArrival()
+                onReduceMotionChanged: updateArrival()
+                Component.onCompleted: updateArrival()
+
+                HoverHandler { id: cardHover }
+
+                Rectangle {
+                    id: accent
+                    anchors.fill: parent
+                    radius: card.radius
+                    color: "transparent"
+                    border.color: Theme.primary
+                    border.width: 2
+                    opacity: 0
+                    z: 1
+                }
+
+                NumberAnimation {
+                    id: fade
+                    target: accent
+                    property: "opacity"
+                    onFinished: accent.opacity = 0
+                }
 
                 ColumnLayout {
                     id: details
@@ -177,7 +222,6 @@ FocusScope {
 
                         DActionButton {
                             iconName: "delete"
-                            iconColor: Theme.error
                             Accessible.name: "Delete message"
                             enabled: root.daemon.connected && !root.daemon.deleting
                             onClicked: root.daemon.deleteMessages("/message/" + card.message.id)

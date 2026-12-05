@@ -23,13 +23,16 @@ PluginComponent {
     property var icons: ({})
     property var pendingIcons: ({})
     property var messages: []
-    property int applicationId: 0
     property bool historyReady: false
     property bool historyBusy: false
     property bool deleting: false
     property bool hasMore: true
     readonly property bool viewing: panel.isVisible && (!preview || panel.loadedItem?.engaged === true)
 
+    readonly property string position: pluginData.NOTIFICATION_CENTER_POSITION === "left" ? "left" : "right"
+    property string observedUrl: ""
+    property string observedToken: ""
+    property var pendingArrivals: []
     property string baseUrl: ""
     property string clientToken: ""
     property var socket: null
@@ -52,6 +55,10 @@ PluginComponent {
     function applySettings() {
         const url = String(pluginData.GOTIFY_URL ?? "").trim().replace(/\/+$/, "");
         const token = String(pluginData.GOTIFY_CLIENT_TOKEN ?? "").trim();
+        if (url === observedUrl && token === observedToken)
+            return;
+        observedUrl = url;
+        observedToken = token;
         if (url === baseUrl && token === clientToken)
             return;
 
@@ -93,7 +100,8 @@ PluginComponent {
         icons = {};
         baseUrl = url;
         clientToken = token;
-        resetHistory(0);
+        clearArrivals();
+        resetHistory();
     }
 
     function inputError(url, token) {
@@ -327,10 +335,8 @@ PluginComponent {
 
     function merge(incoming) {
         const merged = new Map(messages.map(message => [message.id, message]));
-        for (const message of incoming) {
-            if (!applicationId || message.appid === applicationId)
-                merged.set(message.id, message);
-        }
+        for (const message of incoming)
+            merged.set(message.id, message);
         messages = Array.from(merged.values()).sort((a, b) => b.id - a.id);
     }
 
@@ -346,14 +352,22 @@ PluginComponent {
         if (!synchronizing && highWater !== null)
             highWater = Math.max(highWater, message.id);
         merge([message]);
+        pendingArrivals.push(message.id);
+        if (panel.isVisible && !arrivalTimer.running)
+            arrivalTimer.start();
         if (!application(message.appid))
             refreshApplications();
         hasNewMessages = !viewing || !historyReady;
         AudioService.playNormalNotificationSound();
-        if (!panel.isVisible)
-            showCenter(CompositorService.getFocusedScreen(), true);
-        else if (preview && !panel.loadedItem?.engaged && SettingsData.notificationTimeoutNormal > 0)
+        if (!panel.isVisible) {
+            const screen = CompositorService.getFocusedScreen();
+            if (screen)
+                showCenter(screen, true);
+            else
+                clearArrivals();
+        } else if (preview && !panel.loadedItem?.engaged && SettingsData.notificationTimeoutNormal > 0) {
             dismissTimer.restart();
+        }
     }
 
     function synchronize() {
@@ -387,26 +401,13 @@ PluginComponent {
         fetch(0);
     }
 
-    function resetHistory(filter) {
+    function resetHistory() {
         ++historyRevision;
-        applicationId = filter;
         messages = [];
         nextCursor = 0;
         hasMore = true;
         historyReady = false;
         historyBusy = false;
-    }
-
-    function messagePath() {
-        return applicationId ? "/application/" + applicationId + "/message" : "/message";
-    }
-
-    function selectApplication(filter) {
-        if (filter !== applicationId) {
-            requestError = "";
-            resetHistory(filter);
-            loadMore();
-        }
     }
 
     function loadMore() {
@@ -416,7 +417,7 @@ PluginComponent {
         const cursor = nextCursor;
         historyBusy = true;
         requestError = "";
-        request("GET", messagePath() + "?limit=50&since=" + cursor, (status, data) => {
+        request("GET", "/message?limit=50&since=" + cursor, (status, data) => {
             if (revision !== historyRevision)
                 return;
             historyBusy = false;
@@ -451,8 +452,6 @@ PluginComponent {
             if (!Array.isArray(data) || !data.every(app => Number.isSafeInteger(app?.id) && typeof app.name === "string"))
                 return;
             applications = data;
-            if (applicationId && !application(applicationId))
-                selectApplication(0);
             for (const id of Object.keys(icons).concat(Object.keys(pendingIcons))) {
                 if (!application(Number(id)))
                     refreshIcon(id, "");
@@ -518,7 +517,7 @@ PluginComponent {
                 requestError = "Could not delete messages.";
                 return;
             }
-            resetHistory(applicationId);
+            resetHistory();
             loadMore();
             if (connected)
                 synchronize();
@@ -558,6 +557,24 @@ PluginComponent {
         }
     }
 
+    function clearArrivals() {
+        arrivalTimer.stop();
+        arrivalTimer.interval = 16;
+        pendingArrivals = [];
+        panel.loadedItem?.clearArrivals();
+    }
+
+    Timer {
+        id: arrivalTimer
+        interval: 16
+        onTriggered: {
+            if (panel.isVisible)
+                panel.loadedItem?.showArrivals(root.pendingArrivals);
+            root.pendingArrivals = [];
+            interval = 16;
+        }
+    }
+
     Timer {
         id: dismissTimer
         interval: SettingsData.notificationTimeoutNormal
@@ -571,9 +588,16 @@ PluginComponent {
         triggerUsesOverlayLayer: true
         WlrLayershell.keyboardFocus: isVisible && (!root.preview || loadedItem?.hovered)
             && !ModalManager.currentModalsByScreen[modelData?.name ?? ""] ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        slideEdge: [SettingsData.Position.Left, SettingsData.Position.LeftCenter].includes(SettingsData.notificationPopupPosition) ? "left" : "right"
+        slideEdge: root.position
+        onRevealed: {
+            if (root.pendingArrivals.length) {
+                arrivalTimer.interval = 150;
+                arrivalTimer.restart();
+            }
+        }
         slideoutWidth: Math.min(480, modelData?.width ?? 480)
         onAboutToHide: {
+            root.clearArrivals();
             if (loadedItem)
                 loadedItem.confirmationPath = "";
             dismissTimer.stop();

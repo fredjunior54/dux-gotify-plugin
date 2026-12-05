@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
+import qs.Modules.Settings.Widgets
 
 PluginSettings {
     id: root
@@ -10,6 +11,8 @@ PluginSettings {
 
     readonly property var daemon: pluginService?.pluginDaemonInstances[pluginId] ?? null
     property bool confirming: false
+    readonly property string savedUrl: loadValue("GOTIFY_URL", "")
+    readonly property string savedToken: loadValue("GOTIFY_CLIENT_TOKEN", "")
 
     Row {
         spacing: Theme.spacingS
@@ -34,7 +37,7 @@ PluginSettings {
         id: server
         width: parent.width
         placeholderText: "https://gotify.example.com"
-        text: root.loadValue("GOTIFY_URL", "")
+        text: root.savedUrl
         readOnly: !root.daemon || root.daemon.testing || root.daemon.configured
     }
 
@@ -46,7 +49,7 @@ PluginSettings {
         placeholderText: "Gotify client token"
         echoMode: TextInput.Password
         showPasswordToggle: true
-        text: root.loadValue("GOTIFY_CLIENT_TOKEN", "")
+        text: root.savedToken
         readOnly: !root.daemon || root.daemon.testing || root.daemon.configured
     }
 
@@ -90,5 +93,22 @@ PluginSettings {
                 root.daemon?.revokeConfiguration();
         }
         onCancelled: root.confirming = false
+    }
+
+    DDropdown {
+        width: parent.width
+        text: "Notification center position"
+        options: ["Right", "Left"]
+        optionValues: ["right", "left"]
+        currentValue: root.loadValue("NOTIFICATION_CENTER_POSITION", "right") === "left" ? "left" : "right"
+        onValueChanged: value => root.saveValue("NOTIFICATION_CENTER_POSITION", value)
+    }
+
+    SettingsLinkRow {
+        width: parent.width
+        title: "Plugin Source Code"
+        subtitle: url
+        iconName: "code"
+        url: "https://github.com/fredjunior54/dux-gotify-plugin"
     }
 }

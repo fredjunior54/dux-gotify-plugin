@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.5</strong></p>
+<p align="center"><strong>Version 0.1.6</strong></p>
 
 > A Gotify notification center for Dux Shell.
 
@@ -29,9 +29,11 @@ Open **Dux Settings → Plugins** and enable **Gotify**. If the plugin does not 
 
 In **Dux Settings → Plugins → Gotify**, enter the **Gotify server URL** and a **client token** from Gotify's **Clients** page, then select **Apply**. Use the final HTTPS URL, including any deployment subpath. **Apply** tests both the API and the WebSocket before saving. If the test fails, the form shows what to check and keeps your draft for another attempt. Successful setup starts live notifications without restarting Dux Shell. HTTP is supported for local testing but does not protect credentials or messages in transit.
 
-Once configured, select **Revoke** to disconnect and clear the saved token from this Dux profile. The server URL is retained, and the token remains valid on Gotify and other devices. The plugin does not use the network again until it is configured.
+Once configured, select **Revoke** to disconnect and clear the saved token from this Dux profile. The server URL and panel position are retained, and the token remains valid on Gotify and other devices. The plugin does not use the network again until it is configured.
 
 Dux stores the token in `plugin_settings.json` in plain text; the password field only masks it on screen. Keep that file private. The Gotify WebSocket uses a query parameter for authentication, so keep query strings out of server and proxy access logs.
+
+Set **Notification center position** to **Right** (the default) or **Left** in the Gotify plugin settings. It applies immediately without reconnecting and does not change Dux's global popup position.
 
 ## 🔔 Use
 
@@ -44,8 +46,8 @@ dms ipc call gotify toggle
 This opens the center on the focused monitor or closes it if it is already open. It does not disable the plugin or require a bar widget.
 
 - A live message opens a preview and plays the Dux notification sound, subject to the shell's sound and mute settings. The preview uses the Dux normal notification timeout and stays open while you interact with it. A manually opened center stays open until dismissed.
-- Set **Popup Position** in Dux notification settings to **Left** or **Right** to move the center. Positions without a side fall back to the right.
-- Filter by application, select **Load older messages** for more history, or delete individual messages. **Clear application messages** and **Clear all** ask for confirmation and delete messages from the server.
+- The center shows messages from **all applications**, newest first. Hover over any card to highlight it. A new live message briefly accents the border of its card; opening or paging through history does not replay the effect.
+- Select **Load older messages** for more history. The trash icon deletes one message. **Clear all** deletes all messages from the server after confirmation.
 - Messages marked as Markdown by the sender are rendered as Markdown. Application icons refresh when the center opens or reconnects.
 
 ### ⌨️ Set a keyboard shortcut
@@ -58,7 +60,7 @@ Mod+G { spawn "dms" "ipc" "call" "gotify" "toggle"; }
 
 Save the file and press **Mod+G** to open the center. Press it again to close it. If that combination is already taken, choose a different one. In another compositor, bind the same `dms ipc call gotify toggle` command using its shortcut settings.
 
-## 🧪 Verify
+## 🛠️ Development
 
 Use a disposable Gotify client and application. Send a test notification and check that the preview opens and dismisses after the notification timeout. Then run `dms ipc call gotify toggle` to open the center and confirm that the message appears in history. Temporarily interrupt the plugin's connection to the test server, send a message during the interruption, then verify that it appears in history after reconnecting without a new alert. Test deletion only with disposable messages.
 
@@ -67,6 +69,8 @@ To reload the plugin after editing its files:
 ```bash
 dms ipc call plugins reload gotify
 ```
+
+Run `qmllint` on the changed QML files with import paths for the matching Dux Shell release and Quickshell. Use an isolated Dux profile for interactive testing.
 
 See the [Dux Shell plugin development guide](https://duxlabs.dev/docs/dms/plugin-development) for manifest and plugin API details.
 
