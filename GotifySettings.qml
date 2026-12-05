@@ -1,9 +1,29 @@
 import QtQuick
+import qs.Common
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
 PluginSettings {
     id: root
+
+    pluginId: "gotify"
+
+    Row {
+        spacing: Theme.spacingS
+
+        DSVGIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            source: Qt.resolvedUrl("assets/gotify.svg").toString()
+            size: Theme.iconSize
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Gotify"
+            font.bold: true
+            Accessible.role: Accessible.Heading
+        }
+    }
 
     StyledText { text: "Gotify server URL" }
 
@@ -28,8 +48,10 @@ PluginSettings {
     DButton {
         text: "Apply"
         onClicked: {
-            root.saveValue("GOTIFY_URL", server.text.trim());
-            root.saveValue("GOTIFY_CLIENT_TOKEN", token.text.trim());
+            const serverUrl = server.text.trim();
+            const clientToken = token.text.trim();
+            root.saveValue("GOTIFY_URL", serverUrl);
+            root.saveValue("GOTIFY_CLIENT_TOKEN", clientToken);
         }
     }
 }

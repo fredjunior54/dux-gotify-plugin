@@ -1,6 +1,7 @@
 import QtQuick
 import QtWebSockets
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
@@ -448,6 +449,14 @@ PluginComponent {
             panel.hide();
         else
             showCenter(screen ?? CompositorService.getFocusedScreen(), false);
+    }
+
+    IpcHandler {
+        target: "gotify"
+
+        function toggle(): void {
+            root.toggleCenter(CompositorService.getFocusedScreen());
+        }
     }
 
     Timer {

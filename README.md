@@ -4,11 +4,11 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.2</strong></p>
+<p align="center"><strong>Version 0.1.3</strong></p>
 
 > A Gotify notification center for Dux Shell.
 
-This **Dux Shell composite plugin** combines a bar widget and a native notification center. It uses one WebSocket connection across all bars and monitors. Message history stays on the Gotify server, with no external service or local message database.
+This **Dux Shell daemon plugin** shows live Gotify notifications in a native slideout. It uses one WebSocket connection across all monitors, with no bar widget, external service, or local message database. Message history stays on the Gotify server.
 
 ## 📦 Install
 
@@ -23,7 +23,7 @@ mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins"
 ln -s "$PWD" "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/gotify"
 ```
 
-Open **Dux Settings → Plugins**, enable **Gotify**, and add **Gotify** to a bar in **Bar Settings**. If the plugin does not appear, reopen Dux Settings.
+Open **Dux Settings → Plugins** and enable **Gotify**. If the plugin does not appear, reopen Dux Settings. If you installed an earlier version, you can remove the old Gotify widget in **Bar Settings**.
 
 ## ⚙️ Configure
 
@@ -33,7 +33,14 @@ Dux stores the token in `plugin_settings.json` in plain text; the password field
 
 ## 🔔 Use
 
-- **Right-click** the bar icon to open or close the notification center. The icon uses the active theme's foreground when connected, success color for new messages, and error color when disconnected.
+To open or close the notification center, run:
+
+```bash
+dms ipc call gotify toggle
+```
+
+Bind this command to your preferred keyboard shortcut in your **Wayland compositor**. It opens the center on the focused monitor or closes it if it is already open. It does not disable the plugin or require a bar widget.
+
 - A live message opens a preview and plays the Dux notification sound, subject to the shell's sound and mute settings. The preview uses the Dux normal notification timeout and stays open while you interact with it. A manually opened center stays open until dismissed.
 - Set **Popup Position** in Dux notification settings to **Left** or **Right** to move the center. Positions without a side fall back to the right.
 - Filter by application, select **Load older messages** for more history, or delete individual messages. **Clear application messages** and **Clear all** ask for confirmation and delete messages from the server.
@@ -41,7 +48,7 @@ Dux stores the token in `plugin_settings.json` in plain text; the password field
 
 ## 🧪 Verify
 
-Use a disposable Gotify client and application. Send a test notification, check the preview and bar icon, then right-click the icon and confirm that the message appears in history. Temporarily interrupt the plugin's connection to the test server, send a message during the interruption, then verify that it appears in history after reconnecting without a new alert. Test deletion only with disposable messages.
+Use a disposable Gotify client and application. Send a test notification and check that the preview opens and dismisses after the notification timeout. Then run `dms ipc call gotify toggle` to open the center and confirm that the message appears in history. Temporarily interrupt the plugin's connection to the test server, send a message during the interruption, then verify that it appears in history after reconnecting without a new alert. Test deletion only with disposable messages.
 
 To reload the plugin after editing its files:
 

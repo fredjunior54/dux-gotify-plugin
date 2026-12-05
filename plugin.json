@@ -2,15 +2,12 @@
     "id": "gotify",
     "name": "Gotify",
     "description": "Live Gotify notifications and message history",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "author": "fredjunior54",
-    "type": "composite",
-    "capabilities": ["daemon", "dankbar-widget"],
+    "type": "daemon",
+    "capabilities": ["daemon"],
     "icon": "notifications",
-    "components": {
-        "daemon": "./GotifyDaemon.qml",
-        "widget": "./GotifyWidget.qml"
-    },
+    "component": "./GotifyDaemon.qml",
     "settings": "./GotifySettings.qml",
     "requires_dms": ">=2.1.2",
     "permissions": ["settings_read", "settings_write"]
