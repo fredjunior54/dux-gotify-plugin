@@ -31,8 +31,6 @@ Não invente APIs, componentes ou mecanismos de integração inexistentes.
 
 Não utilizar:
 
-- Electron.
-- WebView ou navegador embarcado.
 - Daemon externo.
 - Serviços systemd adicionais.
 - Polling periódico para recebimento de mensagens.
@@ -65,7 +63,6 @@ Requisitos:
 - Aplicar alterações sem exigir reinicialização completa da shell, quando possível.
 - Não exigir edição manual de arquivos pelo usuário.
 - Não registrar o token em logs.
-- Não incluir credenciais reais no repositório.
 
 ## 4. Serviço de comunicação
 
@@ -78,17 +75,16 @@ O serviço deve:
 - Utilizar o Client Token para autenticação.
 - Receber mensagens em tempo real.
 - Compartilhar seu estado com os componentes visuais do plugin.
-- Manter somente uma conexão WebSocket, independentemente da quantidade de monitores ou instâncias do widget.
+- Manter somente uma conexão WebSocket, independentemente da quantidade de monitores ou instâncias do widget. para fins de monitorar a chegada de novas mensagens.
 - Implementar reconexão automática com exponential backoff.
 - Recuperar mensagens eventualmente perdidas durante desconexões através da API REST.
-- Evitar mensagens duplicadas utilizando o ID fornecido pelo servidor.
 - Tratar erros de autenticação, indisponibilidade do servidor e configurações inválidas.
 
 Não criar uma thread dedicada caso o event loop do Qt seja suficiente.
 
 ## 5. Bar widget
 
-Adicionar um widget à bar do Dux Shell utilizando o logotipo oficial do Gotify, preferencialmente em SVG monocromático, permitindo sua coloração dinâmica pelo tema.
+Adicionar um widget à bar do Dux Shell utilizando o logotipo oficial do Gotify, preferencialmente em SVG monocromático, permitindo sua coloração dinâmica pelo tema. Há um em ./assets/dux-gotify-plugin-logo.png se quiser aproveitar é de boa!
 
 O ícone deve possuir três estados:
 
@@ -116,7 +112,7 @@ Implementar uma central de notificações utilizando um painel lateral vertical 
 
 A central deve funcionar como um frontend nativo para o servidor Gotify, consumindo diretamente sua API REST.
 
-Não carregar a interface web oficial através de WebView.
+Não carregar a interface web oficial através de WebView, porém a interface deve ser semelhante à interface web ou a do app gotify android, entende?
 
 A central deve apresentar:
 
@@ -132,11 +128,14 @@ A central deve apresentar:
 - Suporte a emojis.
 - Mensagens ordenadas da mais recente para a mais antiga.
 - Filtragem de mensagens por aplicação.
-- Mensagens expansíveis e recolhíveis em formato accordion.
 - Rolagem vertical.
 - Paginação ou carregamento incremental do histórico.
+- Você pode acessar a interface do servidor e você verá exatamente o que quero, eu coloco o token e vc acessa ok?
 
 A central deve refletir novas mensagens em tempo real enquanto estiver aberta.
+A central deve emitir um som (de notificação) quando chegar uma notificação
+A central deve ser uma camada quickshell vertical acima das outras janelas e deve possível configurá-la à direita ou à esquerda.
+A central deve aparecer no momento que chegar novas notificações, e deve desaparecer com o timeout padrão de notificações do dux shell entende? Mas se o usuário estiver navegando nela (focus) aí ela não desaparece entende?
 
 Utilizar o sistema visual nativo do Dux Shell, incluindo tipografia, espaçamento, cores, bordas e componentes.
 
@@ -152,10 +151,7 @@ Requisitos:
 - Utilizar cache quando apropriado.
 - Atualizar os ícones quando forem modificados no servidor.
 - Preservar imagens válidas em cache durante falhas temporárias de comunicação.
-- Utilizar o logotipo padrão do Gotify somente como fallback.
-- Atualizar os metadados ao encontrar uma aplicação desconhecida.
-
-Evitar que uma falha temporária de rede substitua permanentemente um ícone personalizado por um ícone genérico.
+- Utilizar o logotipo padrão do Gotify
 
 ## 8. Gerenciamento de mensagens
 
@@ -192,20 +188,6 @@ O indicador pode ser reinicializado quando o Dux Shell for reiniciado.
 
 O histórico das mensagens deve permanecer exclusivamente no servidor Gotify.
 
-## 10. Atalho de teclado
-
-Disponibilizar uma ação IPC ou mecanismo nativo equivalente para abrir e fechar a central de notificações.
-
-Integrar essa ação ao sistema de atalhos do Dux Shell, caso suportado.
-
-Atalho sugerido:
-
-`Alt+G`
-
-Verificar possíveis conflitos antes de registrar o atalho.
-
-O clique direito no widget e o atalho devem acionar a mesma operação.
-
 ## 11. Qualidade e tratamento de erros
 
 - Manter o código modular, legível e idiomático.
@@ -216,65 +198,3 @@ O clique direito no widget e o atalho devem acionar a mesma operação.
 - Garantir que múltiplos monitores não gerem conexões duplicadas.
 - Garantir que alterações de configuração encerrem corretamente conexões anteriores.
 - Respeitar a validação TLS.
-- Não executar HTML ou JavaScript arbitrário recebido nas mensagens.
-
-## 12. Funcionalidades futuras (fora do MVP)
-
-Registrar no README, em uma seção Roadmap, sem implementar nesta etapa:
-
-### Animated Bar Notification
-
-Quando uma nova mensagem chegar:
-
-- Expandir suavemente o widget na bar.
-- Exibir o ícone da aplicação, seu nome e o título da mensagem.
-- Manter a expansão por aproximadamente oito segundos.
-- Recolher suavemente o widget.
-- Preservar o indicador verde até que o usuário abra a central.
-
-Essa funcionalidade deverá ser implementada posteriormente, sem exigir parâmetros adicionais de configuração.
-
-## 13. Entregáveis
-
-- Plugin funcional e integrado ao Dux Shell.
-- Estrutura de arquivos compatível com a arquitetura oficial de plugins.
-- Manifesto e metadados do plugin.
-- Interface de configuração no Dux Settings.
-- Bar widget funcional.
-- Serviço WebSocket assíncrono.
-- Central lateral de notificações.
-- Logotipo SVG do Gotify.
-- README.md em inglês americano.
-- Instruções de instalação, configuração e utilização.
-- Documentação do atalho de teclado.
-- Roadmap.
-
-## 14. Critérios de aceitação
-
-O MVP será considerado funcional quando:
-
-- O usuário conseguir configurar o servidor e o token exclusivamente pelo Dux Settings.
-- O plugin estabelecer uma conexão com o servidor Gotify.
-- Uma nova mensagem alterar imediatamente a cor do ícone na bar.
-- O clique direito ou atalho abrir a central de notificações.
-- A central apresentar aplicações, ícones personalizados e mensagens reais do servidor.
-- O conteúdo Markdown for apresentado corretamente.
-- O indicador de novas mensagens retornar ao estado default ao abrir a central.
-- A perda de conexão alterar o ícone para a cor Error.
-- A conexão for restabelecida automaticamente quando o servidor voltar.
-- As operações de exclusão funcionarem corretamente.
-- Nenhum processo externo ou banco de dados adicional for necessário.
-
-## Diretriz final
-
-A filosofia deste projeto é:
-
-**Gotify is the backend. Dux Shell is the frontend.**
-
-Integração, não reinvenção.
-
-Comece inspecionando o ambiente local e a arquitetura oficial do Dux Shell. Em seguida, elabore um plano de implementação objetivo e execute-o.
-
-Caso alguma funcionalidade não seja suportada pela arquitetura atual do Dux Shell, documente a limitação e proponha a alternativa nativa mais simples antes de introduzir dependências ou processos externos.
-
-Não implemente funcionalidades fora do escopo definido para o MVP.
