@@ -1,16 +1,22 @@
-# Gotify for Dux Shell
+![dux-gotify-plugin logo](assets/dux-gotify-plugin-logo.png)
 
-A native Dux Shell plugin for **live Gotify notifications** and server-side message history. It uses one WebSocket connection across all bars and monitors, with no background service or local message database.
+# dux-gotify-plugin
 
-![Gotify for Dux Shell](assets/dux-gotify-plugin-logo.png)
+A Gotify notification center for Dux Shell.
+
+**Version: 0.1.0**
+
+This **Dux Shell composite plugin** combines a bar widget and a native notification center. It uses one WebSocket connection across all bars and monitors. Message history stays on the Gotify server, with no external service or local message database.
 
 ## 📦 Install
 
 Requires **Dux Shell 2.1.2** or later and the **Qt WebSockets** QML module (`qt6-websockets` on Arch Linux). Tested with Dux Shell 2.1.2.
 
-Clone the repository, then run these commands from the checkout in Bash:
+Install the plugin from source (Bash):
 
 ```bash
+git clone https://github.com/fredjunior54/dux-gotify-plugin.git
+cd dux-gotify-plugin
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins"
 ln -s "$PWD" "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/gotify"
 ```
@@ -33,10 +39,16 @@ Dux stores the token in `plugin_settings.json` in plain text; the password field
 
 ## 🧪 Verify
 
-Use a disposable Gotify client and application. Send a test notification, check the preview and bar icon, then right-click the icon and confirm that the message appears in history. Restart the test server, send a message before the plugin reconnects, and verify that it appears in history without a second alert. Test deletion only with disposable messages.
+Use a disposable Gotify client and application. Send a test notification, check the preview and bar icon, then right-click the icon and confirm that the message appears in history. Temporarily interrupt the plugin's connection to the test server, send a message during the interruption, then verify that it appears in history after reconnecting without a new alert. Test deletion only with disposable messages.
 
 To reload the plugin after editing its files:
 
 ```bash
 dms ipc call plugins reload gotify
 ```
+
+See the [Dux Shell plugin development guide](https://duxlabs.dev/docs/dms/plugin-development) for manifest and plugin API details.
+
+## 📄 License
+
+The plugin source is licensed under the [MIT License](LICENSE). Gotify and Dux Shell branding belongs to its respective owners.
