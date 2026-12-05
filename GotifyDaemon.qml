@@ -14,6 +14,10 @@ PluginComponent {
     property bool connected: false
     property bool hasNewMessages: false
     property string connectionStatus: "Not configured"
+    readonly property bool configured: Boolean(String(pluginData.GOTIFY_CLIENT_TOKEN ?? "").trim())
+    property bool testing: false
+    property bool probePending: false
+    property string trialSocketError: ""
     property string requestError: ""
     property var applications: []
     property var icons: ({})
@@ -51,6 +55,19 @@ PluginComponent {
         if (url === baseUrl && token === clientToken)
             return;
 
+        resetConnection(url, token);
+        const error = inputError(url, token);
+        if (error) {
+            connectionStatus = token ? error : "Not configured";
+            return;
+        }
+        connectStream();
+    }
+
+    function resetConnection(url, token) {
+        testing = false;
+        probePending = false;
+        trialSocketError = "";
         retry.stop();
         syncRetry.stop();
         closeSocket();
@@ -77,21 +94,101 @@ PluginComponent {
         baseUrl = url;
         clientToken = token;
         resetHistory(0);
+    }
 
-        if (!url || !token) {
-            connectionStatus = "Enter a server URL and client token in Settings.";
-            return;
-        }
+    function inputError(url, token) {
+        if (!url)
+            return "Enter the Gotify server URL.";
         const match = /^https?:\/\/(?:\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::([0-9]+))?(?:\/[^\s?#\\]*)?$/i.exec(url);
-        if (!match || (match[1] && (+match[1] < 1 || +match[1] > 65535)) || /[^\x21-\x7e]/.test(token)) {
-            connectionStatus = "Invalid server URL or client token.";
+        if (!match || (match[1] && (+match[1] < 1 || +match[1] > 65535)))
+            return "Enter a valid HTTP or HTTPS URL without credentials, a query, or a fragment.";
+        if (!token)
+            return "Enter a Gotify client token.";
+        if (/[^\x21-\x7e]/.test(token))
+            return "The client token contains invalid characters. Copy it again from Gotify.";
+        return "";
+    }
+
+    function testConfiguration(url, token) {
+        if (testing || configured)
+            return;
+        url = url.trim().replace(/\/+$/, "");
+        token = token.trim();
+        const error = inputError(url, token);
+        if (error) {
+            connectionStatus = error;
             return;
         }
+        resetConnection(url, token);
+        testing = true;
         connectStream();
     }
 
+    function revokeConfiguration() {
+        if (!configured)
+            return;
+        resetConnection(baseUrl, "");
+        dismissTimer.stop();
+        if (panel.isVisible)
+            panel.hide();
+        pluginService.savePluginData(pluginId, "GOTIFY_CLIENT_TOKEN", "");
+        connectionStatus = "Not configured";
+    }
+
+    function checkTrial() {
+        if (probePending)
+            return;
+        probePending = true;
+        request("GET", "/message?limit=1", (status, data, timedOut) => {
+            probePending = false;
+            let error = "";
+            if (status === 401 || status === 403)
+                error = "Client token rejected. Check that it is a Gotify client token, not an application token.";
+            else if (status === 429)
+                error = "The server is rate limiting requests. Wait before trying again.";
+            else if (status >= 500)
+                error = "The server or its proxy returned HTTP %1. Check the server and try again.".arg(status);
+            else if (status === 0)
+                error = trialSocketError || (timedOut ? "The Gotify API request timed out. Check the server or proxy." : "Could not reach Gotify. Check the URL, network, and proxy.");
+            else if (status < 200 || status >= 300 || !page(data))
+                error = "The URL did not return a valid Gotify API response. Check the server URL and subpath.";
+            else if (socket?.status !== WebSocket.Open)
+                error = trialSocketError || "The Gotify API works, but the WebSocket could not connect. Check proxy upgrade settings.";
+
+            if (error) {
+                resetConnection(String(pluginData.GOTIFY_URL ?? "").trim().replace(/\/+$/, ""), "");
+                connectionStatus = error;
+                return;
+            }
+            pluginService.savePluginData(pluginId, "GOTIFY_URL", baseUrl);
+            pluginService.savePluginData(pluginId, "GOTIFY_CLIENT_TOKEN", clientToken);
+            testing = false;
+            startSession();
+        }, true);
+    }
+
+    function socketDiagnostic(error) {
+        if (/certificate|ssl|tls/i.test(error))
+            return "TLS validation failed. Check the HTTPS certificate and hostname.";
+        if (/host not found|name resolution|unknown host/i.test(error))
+            return "The server hostname could not be resolved. Check the URL and DNS.";
+        if (/refused/i.test(error))
+            return "Connection refused. Check the server address, port, and availability.";
+        return "";
+    }
+
+    function startSession() {
+        connected = true;
+        connectionStatus = "Connected";
+        retryDelay = 1000;
+        synchronize();
+        refreshApplications();
+        if (panel.isVisible && !historyReady)
+            loadMore();
+    }
+
     function connectStream() {
-        connectionStatus = "Connecting…";
+        connectionStatus = testing ? "Testing connection…" : "Connecting…";
         socket = streamFactory.createObject(root, {
             url: baseUrl.replace(/^http/i, "ws") + "/stream?token=" + encodeURIComponent(clientToken)
         });
@@ -118,8 +215,13 @@ PluginComponent {
         }
     }
 
-    function streamFailed() {
+    function streamFailed(diagnostic) {
         closeSocket();
+        if (testing) {
+            trialSocketError = diagnostic;
+            checkTrial();
+            return;
+        }
         ++syncRevision;
         synchronizing = false;
         connectionStatus = "Connection unavailable. Reconnecting…";
@@ -147,29 +249,26 @@ PluginComponent {
                     return;
                 if (status === WebSocket.Open) {
                     handshake.stop();
-                    root.connected = true;
-                    root.connectionStatus = "Connected";
-                    root.retryDelay = 1000;
-                    root.synchronize();
-                    root.refreshApplications();
-                    if (panel.isVisible && !root.historyReady)
-                        root.loadMore();
+                    if (root.testing)
+                        root.checkTrial();
+                    else
+                        root.startSession();
                 } else if (status === WebSocket.Error || status === WebSocket.Closed) {
-                    root.streamFailed();
+                    root.streamFailed(root.socketDiagnostic(stream.errorString));
                 }
             }
             onTextMessageReceived: message => {
-                if (root.socket === stream)
+                if (root.socket === stream && root.connected)
                     root.receive(message);
             }
         }
     }
 
-    Timer { id: handshake; interval: 10000; onTriggered: root.streamFailed() }
+    Timer { id: handshake; interval: 10000; onTriggered: root.streamFailed("The WebSocket timed out. Check the server and proxy upgrade settings.") }
     Timer { id: retry; onTriggered: root.connectStream() }
     Timer { id: syncRetry; interval: 5000; onTriggered: if (root.connected) root.synchronize() }
 
-    function request(method, path, done) {
+    function request(method, path, done, probe = false) {
         const xhr = new XMLHttpRequest();
         const timer = deadline.createObject(root);
         const entry = { cancel: () => {
@@ -185,7 +284,7 @@ PluginComponent {
         requests.push(entry);
         timer.triggered.connect(() => {
             entry.cancel();
-            done(0, null);
+            done(0, null, true);
         });
         xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.DONE)
@@ -196,7 +295,7 @@ PluginComponent {
                 try { data = JSON.parse(xhr.responseText); } catch (_) {}
             }
             cleanup();
-            if (status === 401 || status === 403)
+            if (!probe && (status === 401 || status === 403))
                 rejectCredentials();
             done(status, data);
         };

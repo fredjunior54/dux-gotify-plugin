@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.3</strong></p>
+<p align="center"><strong>Version 0.1.4</strong></p>
 
 > A Gotify notification center for Dux Shell.
 
@@ -27,7 +27,9 @@ Open **Dux Settings → Plugins** and enable **Gotify**. If the plugin does not 
 
 ## ⚙️ Configure
 
-In **Dux Settings → Plugins → Gotify**, enter the **Gotify server URL** and a **client token** from Gotify's **Clients** page, then select **Apply**. Use the final HTTPS URL, including any deployment subpath. Changes take effect without restarting Dux Shell. HTTP is supported for local testing but does not protect credentials or messages in transit.
+In **Dux Settings → Plugins → Gotify**, enter the **Gotify server URL** and a **client token** from Gotify's **Clients** page, then select **Apply**. Use the final HTTPS URL, including any deployment subpath. **Apply** tests both the API and the WebSocket before saving. If the test fails, the form shows what to check and keeps your draft for another attempt. Successful setup starts live notifications without restarting Dux Shell. HTTP is supported for local testing but does not protect credentials or messages in transit.
+
+Once configured, select **Revoke** to disconnect and clear the saved token from this Dux profile. The server URL is retained, and the token remains valid on Gotify and other devices. The plugin does not use the network again until it is configured.
 
 Dux stores the token in `plugin_settings.json` in plain text; the password field only masks it on screen. Keep that file private. The Gotify WebSocket uses a query parameter for authentication, so keep query strings out of server and proxy access logs.
 

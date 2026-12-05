@@ -175,9 +175,9 @@ FocusScope {
                             }
                         }
 
-                        DButton {
-                            text: "Delete"
-                            variant: "text"
+                        DActionButton {
+                            iconName: "delete"
+                            iconColor: Theme.error
                             Accessible.name: "Delete message"
                             enabled: root.daemon.connected && !root.daemon.deleting
                             onClicked: root.daemon.deleteMessages("/message/" + card.message.id)

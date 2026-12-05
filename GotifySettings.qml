@@ -8,6 +8,9 @@ PluginSettings {
 
     pluginId: "gotify"
 
+    readonly property var daemon: pluginService?.pluginDaemonInstances[pluginId] ?? null
+    property bool confirming: false
+
     Row {
         spacing: Theme.spacingS
 
@@ -32,6 +35,7 @@ PluginSettings {
         width: parent.width
         placeholderText: "https://gotify.example.com"
         text: root.loadValue("GOTIFY_URL", "")
+        readOnly: !root.daemon || root.daemon.testing || root.daemon.configured
     }
 
     StyledText { text: "Client token" }
@@ -43,15 +47,48 @@ PluginSettings {
         echoMode: TextInput.Password
         showPasswordToggle: true
         text: root.loadValue("GOTIFY_CLIENT_TOKEN", "")
+        readOnly: !root.daemon || root.daemon.testing || root.daemon.configured
+    }
+
+    StyledText {
+        width: parent.width
+        text: root.daemon?.connectionStatus ?? "Waiting for the Gotify plugin…"
+        color: root.daemon?.connected ? Theme.success
+            : !root.daemon || root.daemon.testing || text === "Not configured" || text === "Connecting…" ? Theme.surfaceTextSecondary : Theme.error
+        wrapMode: Text.Wrap
+        Accessible.role: Accessible.StatusBar
     }
 
     DButton {
-        text: "Apply"
+        text: root.daemon?.configured ? "Revoke" : "Apply"
+        iconName: danger ? "delete" : ""
+        danger: root.daemon?.configured ?? false
+        busy: root.daemon?.testing ?? false
+        enabled: !!root.daemon && !busy && !root.confirming
+        visible: !root.confirming
         onClicked: {
-            const serverUrl = server.text.trim();
-            const clientToken = token.text.trim();
-            root.saveValue("GOTIFY_URL", serverUrl);
-            root.saveValue("GOTIFY_CLIENT_TOKEN", clientToken);
+            if (root.daemon.configured) {
+                root.confirming = true;
+                confirmation.reset();
+            } else {
+                root.daemon.testConfiguration(server.text, token.text);
+            }
         }
+    }
+
+    DConfirmDialogContent {
+        id: confirmation
+        width: parent.width
+        visible: root.confirming
+        confirmTitle: "Revoke local access?"
+        confirmMessage: "This disconnects Gotify and removes the client token from this Dux Shell profile. The token remains valid on the server."
+        confirmButtonText: "Revoke"
+        danger: true
+        onButtonActivated: button => {
+            root.confirming = false;
+            if (button === 1)
+                root.daemon?.revokeConfiguration();
+        }
+        onCancelled: root.confirming = false
     }
 }
