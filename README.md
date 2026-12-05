@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.4</strong></p>
+<p align="center"><strong>Version 0.1.5</strong></p>
 
 > A Gotify notification center for Dux Shell.
 
@@ -41,12 +41,22 @@ To open or close the notification center, run:
 dms ipc call gotify toggle
 ```
 
-Bind this command to your preferred keyboard shortcut in your **Wayland compositor**. It opens the center on the focused monitor or closes it if it is already open. It does not disable the plugin or require a bar widget.
+This opens the center on the focused monitor or closes it if it is already open. It does not disable the plugin or require a bar widget.
 
 - A live message opens a preview and plays the Dux notification sound, subject to the shell's sound and mute settings. The preview uses the Dux normal notification timeout and stays open while you interact with it. A manually opened center stays open until dismissed.
 - Set **Popup Position** in Dux notification settings to **Left** or **Right** to move the center. Positions without a side fall back to the right.
 - Filter by application, select **Load older messages** for more history, or delete individual messages. **Clear application messages** and **Clear all** ask for confirmation and delete messages from the server.
 - Messages marked as Markdown by the sender are rendered as Markdown. Application icons refresh when the center opens or reconnects.
+
+### ⌨️ Set a keyboard shortcut
+
+Configure the shortcut in your **Wayland compositor**, not in Dux Settings. For **Niri**, add this line inside the existing `binds { ... }` block in `~/.config/niri/config.kdl`:
+
+```kdl
+Mod+G { spawn "dms" "ipc" "call" "gotify" "toggle"; }
+```
+
+Save the file and press **Mod+G** to open the center. Press it again to close it. If that combination is already taken, choose a different one. In another compositor, bind the same `dms ipc call gotify toggle` command using its shortcut settings.
 
 ## 🧪 Verify
 
