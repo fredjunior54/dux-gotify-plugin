@@ -2,7 +2,7 @@
     "id": "gotify",
     "name": "Gotify",
     "description": "Live Gotify notifications and message history",
-    "version": "0.1.11",
+    "version": "0.1.12",
     "author": "fredjunior54",
     "type": "daemon",
     "capabilities": ["daemon"],
@@ -10,5 +10,5 @@
     "component": "./GotifyDaemon.qml",
     "settings": "./GotifySettings.qml",
     "requires_dms": ">=2.1.2",
-    "permissions": ["settings_read", "settings_write"]
+    "permissions": ["settings_read", "settings_write", "network"]
 }
