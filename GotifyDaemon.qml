@@ -606,7 +606,6 @@ PluginComponent {
 
     DSlideout {
         id: panel
-        title: "Gotify"
         layerNamespace: "dms:plugins:gotify"
         triggerUsesOverlayLayer: true
         WlrLayershell.keyboardFocus: isVisible && (!root.preview || panelHover.hovered)

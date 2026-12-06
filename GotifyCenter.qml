@@ -71,9 +71,55 @@ FocusScope {
         confirmation.reset();
     }
 
+    Rectangle {
+        id: header
+        width: parent.width
+        implicitHeight: headerRow.implicitHeight + Theme.spacingS * 2
+        radius: Theme.cornerRadiusM
+        color: Theme.cardSurface
+        border.color: Theme.outlineVariant
+        border.width: 1
+
+        RowLayout {
+            id: headerRow
+            anchors.fill: parent
+            anchors.leftMargin: Theme.spacingM
+            anchors.rightMargin: Theme.spacingM
+            anchors.topMargin: Theme.spacingS
+            anchors.bottomMargin: Theme.spacingS
+            spacing: Theme.spacingM
+
+            Image {
+                source: Qt.resolvedUrl("assets/gotify.svg")
+                sourceSize.width: Math.ceil(width * Screen.devicePixelRatio)
+                sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
+                Layout.preferredWidth: Theme.iconSize
+                Layout.preferredHeight: Theme.iconSize
+                fillMode: Image.PreserveAspectFit
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: "Gotify"
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Theme.fontWeightMedium
+                color: Theme.surfaceText
+            }
+
+            DActionButton {
+                iconName: "close"
+                iconSize: Theme.iconSize - 4
+                iconColor: Theme.surfaceText
+                Accessible.name: "Close"
+                onClicked: root.closeRequested()
+            }
+        }
+    }
+
     DConfirmDialogContent {
         id: confirmation
-        anchors.top: parent.top
+        anchors.top: header.bottom
+        anchors.topMargin: Theme.spacingM
         width: parent.width
         visible: root.confirmationPath !== ""
         confirmTitle: root.confirmationLabel
@@ -89,13 +135,19 @@ FocusScope {
     }
 
     ColumnLayout {
-        anchors.fill: parent
+        anchors.top: header.bottom
+        anchors.topMargin: Theme.spacingM
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
         spacing: Theme.spacingM
         visible: !confirmation.visible
 
         DButton {
+            Layout.fillWidth: true
             text: "Clear all"
-            variant: "text"
+            iconName: "delete"
+            variant: "tonal"
             enabled: root.daemon.connected && !root.daemon.deleting
             onClicked: root.confirm("/message", text)
         }

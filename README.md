@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.7</strong></p>
+<p align="center"><strong>Version 0.1.8</strong></p>
 
 > A Gotify notification center for Dux Shell.
 
