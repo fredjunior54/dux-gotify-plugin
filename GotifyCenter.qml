@@ -204,7 +204,7 @@ FocusScope {
                 border.width: 1
 
                 readonly property real arrivalEnd: root.arrivalEnds.get(message.id) ?? 0
-                readonly property bool reduceMotion: SettingsData.reduceMotion || Theme.currentAnimationSpeed === SettingsData.AnimationSpeed.None
+                readonly property bool reduceMotion: SettingsData.reduceMotion || SettingsData.animationDuration <= 0
 
                 readonly property bool arrivalEligible: root.arrivalCandidates.has(message.id) && visible && history.visible
                     && history.atYBeginning && y + height > history.contentY && y < history.contentY + history.height
