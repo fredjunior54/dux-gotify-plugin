@@ -4,7 +4,13 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.9</strong></p>
+<p align="center"><strong>Version 0.1.10</strong></p>
+
+<p align="center">
+  <a href="https://github.com/fredjunior54/dux-gotify-plugin/tags"><img src="https://img.shields.io/github/v/tag/fredjunior54/dux-gotify-plugin?sort=semver&amp;label=version&amp;color=8B5CF6" alt="Latest version tag"></a>
+  <a href="#-install"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffredjunior54%2Fdux-gotify-plugin%2Fmain%2Fplugin.json&amp;query=%24.requires_dms&amp;label=Dux%20Shell&amp;color=7C3AED" alt="Minimum Dux Shell version"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/fredjunior54/dux-gotify-plugin?color=64748B" alt="MIT License"></a>
+</p>
 
 > A Gotify notification center for Dux Shell.
 
@@ -14,36 +20,76 @@ This **Dux Shell daemon plugin** shows live Gotify notifications in a native sli
   <img src="assets/screenshots/screenshot-central.jpg" alt="Gotify notification center in Dux Shell showing live messages and the Clear all button">
 </p>
 
+## ✨ Why dux-gotify-plugin
+
+Your homelab, scripts, and services already send alerts to Gotify. Read those alerts right in **Dux Shell** instead of switching to a browser, and open the same panel later to catch up.
+
+The plugin uses **one live connection** across all monitors. There's no polling or separate desktop service, and your message history stays on your Gotify server.
+
+## 🚀 Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**🔔 Live previews**<br />
+New messages open a desktop preview, briefly highlight their card, and respect Dux's notification sound and timeout settings.
+
+</td>
+<td width="50%" valign="top">
+
+**🗂️ One timeline**<br />
+See messages from all Gotify applications, newest first. Load older messages when you need them.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**🎨 Native panel settings**<br />
+Place the center on the left or right and choose the default Dux backdrop or a transparent one.
+
+</td>
+<td valign="top">
+
+**📝 Markdown messages**<br />
+Read formatted reports, lists, and links when the sender marks its message as Markdown.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**🗑️ Message management**<br />
+Delete a single message or use **Clear all** to delete your Gotify history after confirmation.
+
+</td>
+<td valign="top">
+
+**🔑 Connection checks**<br />
+**Apply** verifies the Gotify API and live stream before saving credentials. **Revoke** disconnects this profile without revoking the token on the server.
+
+</td>
+</tr>
+</table>
+
 ## 📦 Install
 
-Requires **Dux Shell 2.1.2** or later and the **Qt WebSockets** QML module (`qt6-websockets` on Arch Linux). Tested with Dux Shell 2.1.2.
+> [!IMPORTANT]
+> dux-gotify-plugin requires **Dux Shell 2.1.2 or newer** and the **Qt WebSockets** QML module (`qt6-websockets` on Arch Linux).
 
-Install the plugin from source (Bash):
+Until Gotify is listed in the official Dux Shell plugin registry, add this repository as a registry before installing:
 
 ```bash
-git clone https://github.com/fredjunior54/dux-gotify-plugin.git
-cd dux-gotify-plugin
-mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins"
-ln -s "$PWD" "${XDG_CONFIG_HOME:-$HOME/.config}/dms/plugins/gotify"
+dms registry add gotify https://github.com/fredjunior54/dux-gotify-plugin.git
+dms plugins install gotify
 ```
 
 Open **Dux Settings → Plugins** and enable **Gotify**. If the plugin does not appear, reopen Dux Settings. If you installed an earlier version, you can remove the old Gotify widget in **Bar Settings**.
 
-To show the clickable GitHub link under Dux's **Plugin details**, optionally register the [Gotify repository](https://github.com/fredjunior54/dux-gotify-plugin) with Dux:
-
-```bash
-dms registry add gotify https://github.com/fredjunior54/dux-gotify-plugin.git
-```
-
-Keep the existing plugin symlink. Open the **Plugins** list in Dux Settings to refresh registry metadata, then open **Gotify → Plugin details**.
-
 ## ⚙️ Configure
 
 In **Dux Settings → Plugins → Gotify**, enter the **Gotify server URL** and a **client token** from Gotify's **Clients** page, then select **Apply**. Use the final HTTPS URL, including any deployment subpath. **Apply** tests both the API and the WebSocket before saving. If the test fails, the form shows what to check and keeps your draft for another attempt. Successful setup starts live notifications without restarting Dux Shell. HTTP is supported for local testing but does not protect credentials or messages in transit.
-
-Once configured, select **Revoke** to disconnect and clear the saved token from this Dux profile. The server URL and panel position are retained, and the token remains valid on Gotify and other devices. The plugin does not use the network again until it is configured.
-
-Dux stores the token in `plugin_settings.json` in plain text; the password field only masks it on screen. Keep that file private. The Gotify WebSocket uses a query parameter for authentication, so keep query strings out of server and proxy access logs.
 
 Set **Notification center position** to **Right** (the default) or **Left** in the Gotify plugin settings. It applies immediately without reconnecting and does not change Dux's global popup position.
 
@@ -66,13 +112,11 @@ This opens the center on the focused monitor or closes it if it is already open.
 
 ### ⌨️ Set a keyboard shortcut
 
-Configure the shortcut in your **Wayland compositor**, not in Dux Settings. For **Niri**, add this line inside the existing `binds { ... }` block in `~/.config/niri/config.kdl`:
+In **Dux Settings → Input → Keyboard shortcuts**, assign a key combination to the following command:
 
-```kdl
-Mod+G { spawn "dms" "ipc" "call" "gotify" "toggle"; }
+```bash
+dms ipc call gotify toggle
 ```
-
-Save the file and press **Mod+G** to open the center. Press it again to close it. If that combination is already taken, choose a different one. In another compositor, bind the same `dms ipc call gotify toggle` command using its shortcut settings.
 
 ## 🛠️ Development
 
