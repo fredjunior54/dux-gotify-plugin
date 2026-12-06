@@ -21,6 +21,6 @@
 
 ## Versioning and delivery
 
-1. At the end of every iteration that changes source code or documentation, run `./scripts/bump-version.sh` once before committing. It increments only the patch version in `plugin.json` and synchronizes `README.md`. Keep any other files that display the version in sync. Only the project owner can change the major or minor version.
-2. Review the diff and stage only the intended changes, including the version bump. Commit with a short American English Conventional Commit subject that describes the work and includes a relevant emoji (for example, `fix: recover missed notifications 🔔`).
-3. Push the commit to the project remote. If the push fails, report it and stop.
+1. At the end of every iteration that changes source code or documentation, review and stage only the intended changes. Keep any other files that display the version in sync. Only the project owner can change the major or minor version.
+2. Run `./scripts/bump-version.sh "fix: recover missed notifications 🔔"` once with a short American English Conventional Commit subject that describes the work and includes a relevant emoji. The script increments the patch in `plugin.json`, synchronizes `README.md`, commits the staged changes, and creates an annotated `vMAJOR.MINOR.PATCH` tag on that commit.
+3. Push the branch and that specific tag together (for example, `git push --atomic origin main v0.1.9`). Do not push all tags or replace existing tags. If the push fails, report it and stop.
