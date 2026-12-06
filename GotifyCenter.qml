@@ -65,6 +65,15 @@ FocusScope {
             closeRequested();
     }
 
+    function isWebUrl(url) {
+        return typeof url === "string" && /^https?:\/\/[^\s/?#@\\]+(?:[/?#][^\s\\]*)?$/i.test(url);
+    }
+
+    function openWebUrl(url) {
+        if (isWebUrl(url))
+            Qt.openUrlExternally(url);
+    }
+
     function confirm(path, label) {
         confirmationLabel = label;
         confirmationPath = path;
@@ -326,10 +335,41 @@ FocusScope {
                     }
 
                     StyledText {
+                        id: messageBody
                         Layout.fillWidth: true
                         text: card.message.message
                         textFormat: card.message.extras?.["client::display"]?.contentType === "text/markdown" ? Text.MarkdownText : Text.PlainText
                         wrapMode: Text.Wrap
+                        linkColor: Theme.primary
+                        onLinkActivated: url => root.openWebUrl(url)
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.NoButton
+                            cursorShape: root.isWebUrl(messageBody.hoveredLink) ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        }
+                    }
+
+                    Repeater {
+                        model: {
+                            const buttons = card.message.extras?.["client::action"]?.buttons;
+                            const links = [];
+                            for (const button of Array.from(buttons ?? [])) {
+                                if (typeof button?.label === "string" && button.label.trim() && root.isWebUrl(button.http?.url))
+                                    links.push({ label: button.label, url: button.http.url });
+                            }
+                            return links;
+                        }
+
+                        DButton {
+                            required property var modelData
+                            Layout.maximumWidth: details.width
+                            maximumWidth: details.width
+                            text: modelData.label
+                            iconName: "open_in_new"
+                            variant: "outlined"
+                            onClicked: root.openWebUrl(modelData.url)
+                        }
                     }
                 }
             }
