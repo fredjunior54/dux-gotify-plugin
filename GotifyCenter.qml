@@ -131,11 +131,13 @@ FocusScope {
             wrapMode: Text.Wrap
         }
 
-        ListView {
+        DListView {
             id: history
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            fadeEdges: false
+            rowFadeEnabled: false
             spacing: Theme.spacingM
             model: root.daemon.messages
             footer: ColumnLayout {
@@ -279,13 +281,6 @@ FocusScope {
                         }
                     }
                 }
-            }
-
-            DScrollbar {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                targetFlickable: history
             }
         }
     }
