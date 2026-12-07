@@ -190,8 +190,8 @@ FocusScope {
 
                         Image {
                             source: root.daemon.iconSource(card.message.appid)
-                            Layout.preferredWidth: 32
-                            Layout.preferredHeight: 32
+                            Layout.preferredWidth: Theme.iconSizeLarge
+                            Layout.preferredHeight: Theme.iconSizeLarge
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
                             sourceSize.width: 96
