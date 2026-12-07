@@ -32,7 +32,6 @@ PluginComponent {
     readonly property string position: pluginData.NOTIFICATION_CENTER_POSITION === "left" ? "left" : "right"
     property string observedUrl: ""
     property string observedToken: ""
-    property var pendingArrivals: []
     property string baseUrl: ""
     property string clientToken: ""
     property var socket: null
@@ -102,7 +101,6 @@ PluginComponent {
         icons = {};
         baseUrl = url;
         clientToken = token;
-        clearArrivals();
         resetHistory();
     }
 
@@ -355,9 +353,6 @@ PluginComponent {
         if (!synchronizing && highWater !== null)
             highWater = Math.max(highWater, message.id);
         merge([message]);
-        pendingArrivals.push(message.id);
-        if (panel.isVisible && !arrivalTimer.running)
-            arrivalTimer.start();
         if (!application(message.appid))
             refreshApplications();
         hasNewMessages = !viewing || !historyReady;
@@ -366,8 +361,6 @@ PluginComponent {
             const screen = CompositorService.getFocusedScreen();
             if (screen)
                 showCenter(screen, true);
-            else
-                clearArrivals();
         } else if (!pointerVisited && !panelHover.hovered && !panel.loadedItem?.confirmationPath) {
             dismissTimer.restart();
         }
@@ -559,24 +552,6 @@ PluginComponent {
         }
     }
 
-    function clearArrivals() {
-        arrivalTimer.stop();
-        arrivalTimer.interval = 16;
-        pendingArrivals = [];
-        panel.loadedItem?.clearArrivals();
-    }
-
-    Timer {
-        id: arrivalTimer
-        interval: 16
-        onTriggered: {
-            if (panel.isVisible)
-                panel.loadedItem?.showArrivals(root.pendingArrivals);
-            root.pendingArrivals = [];
-            interval = 16;
-        }
-    }
-
     function updateDismissal() {
         dismissTimer.stop();
         leaveTimer.stop();
@@ -618,16 +593,9 @@ PluginComponent {
             onHoveredChanged: root.updateDismissal()
         }
 
-        onRevealed: {
-            root.updateDismissal();
-            if (root.pendingArrivals.length) {
-                arrivalTimer.interval = 150;
-                arrivalTimer.restart();
-            }
-        }
+        onRevealed: root.updateDismissal()
         slideoutWidth: Math.min(480, modelData?.width ?? 480)
         onAboutToHide: {
-            root.clearArrivals();
             if (loadedItem)
                 loadedItem.confirmationPath = "";
             dismissTimer.stop();

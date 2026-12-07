@@ -12,12 +12,12 @@
 - Keep Gotify as the only durable source of messages and applications. Do not add an external daemon, a local message database, or periodic message polling. Follow the [Gotify API reference](https://gotify.net/api-docs); history's `since` cursor points to older messages.
 - Store credentials in `GOTIFY_URL` and `GOTIFY_CLIENT_TOKEN`. `NOTIFICATION_CENTER_POSITION` is independent: `right` (default) or `left`. Keep the side when revoking and preserve credentials, drafts, and connection state when changing sides. `NOTIFICATION_CENTER_BACKGROUND` is `default` or `transparent` and must not affect credentials or placement. Use Dux's slideout backdrop API and keep the Connected effect native. Inherit the normal timeout for an unattended slideout; pointer entry cancels it and pointer exit dismisses after a short grace period. Never log client tokens, authenticated stream URLs, or raw authenticated responses. Do not commit credentials or Dux settings files.
 - Keep repository metadata in `plugins/gotify.json` for Dux's native source link. Do not duplicate the link in the plugin's Settings form or patch the shell.
-- Keep one newest-first timeline for all applications. Use native hover colors and show arrival accents once per live message, never for fetched history. Under reduced motion, keep the accent static and brief.
+- Keep one newest-first timeline for all applications. Use native hover colors.
 
 ## Verification
 
 - For QML changes, run `qmllint` with the Dux and Quickshell import paths and check the plugin with `dms ipc call plugins reload gotify` in an isolated or disposable profile.
-- Use disposable Gotify clients and applications for network and deletion tests. For slideout changes, check both sides, live versus fetched accents, hover, reduced motion, and position persistence across Revoke. For changes to connection handling, check live delivery, reconnection, pagination, and that multiple widget instances share one stream. Run `git diff --check` before committing.
+- Use disposable Gotify clients and applications for network and deletion tests. For slideout changes, check both sides, live previews, hover, and position persistence across Revoke. For changes to connection handling, check live delivery, reconnection, pagination, and that multiple widget instances share one stream. Run `git diff --check` before committing.
 
 ## Versioning and delivery
 

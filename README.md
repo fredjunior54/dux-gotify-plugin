@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.14</strong></p>
+<p align="center"><strong>Version 0.1.15</strong></p>
 
 <p align="center">
   <a href="https://github.com/fredjunior54/dux-gotify-plugin/tags"><img src="https://img.shields.io/github/v/tag/fredjunior54/dux-gotify-plugin?sort=semver&amp;label=version&amp;color=8B5CF6" alt="Latest version tag"></a>
@@ -33,7 +33,7 @@ The plugin uses **one live connection** across all monitors. There's no polling 
 <td width="50%" valign="top">
 
 **🔔 Live previews**<br />
-New messages open a desktop preview, briefly highlight their card, and respect Dux's notification sound and timeout settings.
+New messages open a desktop preview and respect Dux's notification sound and timeout settings.
 
 </td>
 <td width="50%" valign="top">
@@ -106,7 +106,7 @@ dms ipc call gotify toggle
 This opens the center on the focused monitor or closes it if it is already open. It does not disable the plugin or require a bar widget.
 
 - A live message opens a preview and plays the Dux notification sound, subject to the shell's sound and mute settings. The center closes after the Dux normal notification timeout if left unattended, whether opened automatically or by shortcut (five seconds if the Dux timeout is disabled). Moving the pointer over the center cancels the timeout. Move it away or press the shortcut again to close.
-- The center shows messages from **all applications**, newest first. Hover over any card to highlight it. A new live message briefly accents the border of its card; opening or paging through history does not replay the effect.
+- The center shows messages from **all applications**, newest first. Hover over any card to highlight it.
 - Select **Load older messages** for more history. The trash icon deletes one message. **Clear all** deletes all messages from the server after confirmation.
 - HTTP and HTTPS links in Markdown messages and Gotify message buttons open in your default browser. Buttons use the destination URL only; the plugin does not send the action's HTTP method, headers, or body.
 - Application icons refresh when the center opens or reconnects.

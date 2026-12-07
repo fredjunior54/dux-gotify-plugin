@@ -14,47 +14,8 @@ FocusScope {
     property string confirmationLabel: ""
     readonly property bool hovered: presence.hovered
     readonly property bool engaged: hovered || Window.active || confirmationPath !== ""
-    readonly property int arrivalDuration: 1000
-    readonly property int arrivalFade: 650
-    readonly property int arrivalEligibility: 350
-    property var arrivalCandidates: new Map()
-    property var arrivalEnds: new Map()
     signal closeRequested
     signal keyboardActivity
-
-    function showArrivals(ids) {
-        if (!history.visible || !history.atYBeginning)
-            return;
-        const now = Date.now();
-        const candidates = new Map(Array.from(arrivalCandidates).filter(([, end]) => end > now));
-        for (const id of ids)
-            candidates.set(id, now + arrivalEligibility);
-        arrivalCandidates = candidates;
-        arrivalExpiry.restart();
-    }
-
-    function consumeArrival(id) {
-        const now = Date.now();
-        if ((arrivalCandidates.get(id) ?? 0) <= now)
-            return;
-        arrivalCandidates.delete(id);
-        const next = new Map(Array.from(arrivalEnds).filter(([, end]) => end > now));
-        next.set(id, now + arrivalDuration);
-        arrivalEnds = next;
-        arrivalExpiry.restart();
-    }
-
-    function clearArrivals() {
-        arrivalExpiry.stop();
-        arrivalCandidates = new Map();
-        arrivalEnds = new Map();
-    }
-
-    Timer {
-        id: arrivalExpiry
-        interval: root.arrivalDuration + root.arrivalEligibility
-        onTriggered: root.clearArrivals()
-    }
 
     HoverHandler { id: presence }
     Keys.onShortcutOverride: root.keyboardActivity()
@@ -212,61 +173,7 @@ FocusScope {
                 border.color: Theme.outlineVariant
                 border.width: 1
 
-                readonly property real arrivalEnd: root.arrivalEnds.get(message.id) ?? 0
-                readonly property bool reduceMotion: SettingsData.reduceMotion || SettingsData.animationDuration <= 0
-
-                readonly property bool arrivalEligible: root.arrivalCandidates.has(message.id) && visible && history.visible
-                    && history.atYBeginning && y + height > history.contentY && y < history.contentY + history.height
-
-                function tryArrival() {
-                    if (arrivalEligible)
-                        root.consumeArrival(message.id);
-                }
-
-                function updateArrival() {
-                    pulse.stop();
-                    const remaining = Math.max(0, arrivalEnd - Date.now());
-                    accent.opacity = remaining ? (reduceMotion ? 1 : Math.min(1, remaining / root.arrivalFade)) : 0;
-                    if (remaining) {
-                        hold.duration = reduceMotion ? remaining : Math.max(0, remaining - root.arrivalFade);
-                        fade.duration = reduceMotion ? 0 : Math.min(remaining, root.arrivalFade);
-                        pulse.start();
-                    }
-                }
-
-                onArrivalEligibleChanged: Qt.callLater(tryArrival)
-                onArrivalEndChanged: updateArrival()
-                onReduceMotionChanged: updateArrival()
-                Component.onCompleted: {
-                    updateArrival();
-                    Qt.callLater(tryArrival);
-                }
-
                 HoverHandler { id: cardHover }
-
-                Rectangle {
-                    id: accent
-                    anchors.fill: parent
-                    radius: card.radius
-                    color: "transparent"
-                    border.color: Theme.primary
-                    border.width: 3
-                    opacity: 0
-                    z: 1
-                }
-
-                SequentialAnimation {
-                    id: pulse
-
-                    PauseAnimation { id: hold }
-
-                    NumberAnimation {
-                        id: fade
-                        target: accent
-                        property: "opacity"
-                        to: 0
-                    }
-                }
 
                 ColumnLayout {
                     id: details
