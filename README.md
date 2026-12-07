@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.18</strong></p>
+<p align="center"><strong>Version 0.1.19</strong></p>
 
 <p align="center">
   <a href="https://github.com/fredjunior54/dux-gotify-plugin/tags"><img src="https://img.shields.io/github/v/tag/fredjunior54/dux-gotify-plugin?sort=semver&amp;label=version&amp;color=8B5CF6" alt="Latest version tag"></a>

@@ -4,7 +4,7 @@
 
 - This is a native Dux Shell daemon plugin written in QML for Quickshell. The plugin ID is `gotify`; the minimum supported Dux Shell version is declared in `plugin.json`. Use American English for project artifacts and UI copy.
 - `plugin.json` registers the daemon and settings. Its `version` field is the source of truth; `README.md` displays the same version.
-- `GotifyDaemon.qml` owns the single WebSocket, asynchronous REST requests, automatic slideout, and `dms ipc call gotify toggle` action. `GotifyCenter.qml` renders the slideout content. `GotifySettings.qml` uses Dux's native plugin settings. `GotifyWidget.qml` is retained for future use but is not registered.
+- `GotifyDaemon.qml` owns the single WebSocket, asynchronous REST requests, automatic slideout, and `dms ipc call gotify toggle` action. `GotifyCenter.qml` renders the slideout content. `GotifySettings.qml` uses Dux's native plugin settings. The plugin does not register a bar widget.
 
 ## Implementation
 
