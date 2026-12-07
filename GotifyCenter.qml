@@ -194,8 +194,7 @@ FocusScope {
                             Layout.preferredHeight: Theme.iconSizeLarge
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
-                            sourceSize.width: 96
-                            sourceSize.height: 96
+                            sourceSize: Qt.size(root.daemon.appIconSourceSize, root.daemon.appIconSourceSize)
                         }
 
                         ColumnLayout {

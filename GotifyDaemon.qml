@@ -30,6 +30,7 @@ PluginComponent {
     readonly property bool viewing: panel.isVisible && (!preview || panelHover.hovered || panel.loadedItem?.engaged === true)
 
     readonly property string position: pluginData.NOTIFICATION_CENTER_POSITION === "left" ? "left" : "right"
+    readonly property int appIconSourceSize: Math.max(1, Math.ceil(Theme.iconSizeLarge * CompositorService.getScreenScale(panel.modelData)))
     property string observedUrl: ""
     property string observedToken: ""
     property string baseUrl: ""
@@ -486,8 +487,7 @@ PluginComponent {
             required property string requestedUrl
             visible: false
             asynchronous: true
-            sourceSize.width: 96
-            sourceSize.height: 96
+            sourceSize: Qt.size(root.appIconSourceSize, root.appIconSourceSize)
             onStatusChanged: {
                 if (root.pendingIcons[appId] !== icon || (status !== Image.Ready && status !== Image.Error))
                     return;
@@ -594,7 +594,16 @@ PluginComponent {
         }
 
         onRevealed: root.updateDismissal()
-        slideoutWidth: Math.min(480, modelData?.width ?? 480)
+        Binding on slideoutWidth {
+            when: (panel.modelData?.width ?? 0) > 0 && (panel.modelData?.height ?? 0) > 0
+            value: {
+                const screen = panel.modelData;
+                if (!screen)
+                    return 0;
+                const ultrawide = screen.width / screen.height >= 21 / 9;
+                return Math.round(screen.width * (ultrawide ? 0.15 : 0.25));
+            }
+        }
         onAboutToHide: {
             if (loadedItem)
                 loadedItem.confirmationPath = "";

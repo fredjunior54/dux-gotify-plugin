@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.20</strong></p>
+<p align="center"><strong>Version 0.1.21</strong></p>
 
 <p align="center">
   <a href="https://github.com/fredjunior54/dux-gotify-plugin/tags"><img src="https://img.shields.io/github/v/tag/fredjunior54/dux-gotify-plugin?sort=semver&amp;label=version&amp;color=8B5CF6" alt="Latest version tag"></a>
@@ -91,7 +91,7 @@ Open **Dux Settings → Plugins** and enable **Gotify**. If the plugin does not 
 
 In **Dux Settings → Plugins → Gotify**, enter the **Gotify server URL** and a **client token** from Gotify's **Clients** page, then select **Apply**. Use the final HTTPS URL, including any deployment subpath. **Apply** tests both the API and the WebSocket before saving. If the test fails, the form shows what to check and keeps your draft for another attempt. Successful setup starts live notifications without restarting Dux Shell. HTTP is supported for local testing but does not protect credentials or messages in transit.
 
-Set **Notification center position** to **Right** (the default) or **Left** in the Gotify plugin settings. It applies immediately without reconnecting and does not change Dux's global popup position.
+Set **Notification center position** to **Right** (the default) or **Left** in the Gotify plugin settings. It applies immediately without reconnecting and does not change Dux's global popup position. The center uses 25% of the monitor's width, or 15% on monitors with a 21:9 aspect ratio or wider.
 
 Set **Notification center background** to **Dux default** (the default) or **Transparent**. Transparent removes the panel backdrop without fading card surfaces or text. Dux's **Connected** surface effect uses a shared background and takes precedence. Revoking credentials does not reset either display preference.
 
