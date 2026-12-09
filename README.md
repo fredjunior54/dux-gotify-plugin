@@ -78,11 +78,26 @@ Delete a single message or use **Clear all** to delete your Gotify history after
 > [!IMPORTANT]
 > dux-gotify-plugin requires **Dux Shell 2.1.2 or newer** and the **Qt WebSockets** QML module (`qt6-websockets` on Arch Linux).
 
+### Option 1: DMS Plugin Manager (recommended)
+
+- 1. Open DMS Settings → Plugins
+- 2. Click Browse and search for Gotify
+- 3. Click Install, then restart: dms restart
+
+### Option 2: DMS CLI
+
 ```bash
-dms plugins install gotify
+dms plugins install dux-gotify-plugin
+dms restart
 ```
 
-Open **Dux Settings → Plugins** and enable **Gotify**. If the plugin does not appear, reopen Dux Settings. If you installed an earlier version, you can remove the old Gotify widget in **Bar Settings**.
+### Option 3: Manual (git clone)
+
+```bash
+cd ~/.config/dms/plugins
+git clone https://github.com/fredjunior54/dux-gotify-plugin.git "Gotify"
+dms restart
+```
 
 ## ⚙️ Configure
 
