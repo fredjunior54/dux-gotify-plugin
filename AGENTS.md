@@ -19,6 +19,10 @@
 - For QML changes, run `qmllint` with the Dux and Quickshell import paths and check the plugin with `dms ipc call plugins reload gotify` in an isolated or disposable profile.
 - Use disposable Gotify clients and applications for network and deletion tests. For slideout changes, check both sides, live previews, hover, and position persistence across Revoke. For changes to connection handling, check live delivery, reconnection, pagination, and that multiple widget instances share one stream. Run `git diff --check` before committing.
 
+## Installation
+
+- Install from the official Dux Shell plugin registry with `dms plugins install gotify`; do not instruct users to add this repository as a separate registry. Dux checks updates by reading the `origin` remote of the installed plugin directory without an SSH agent, so that directory must use an HTTPS URL.
+
 ## Versioning and delivery
 
 1. At the end of every iteration that changes source code or documentation, review and stage only the intended changes. Keep any other files that display the version in sync. Only the project owner can change the major or minor version.
