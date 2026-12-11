@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import Quickshell
 import qs.Common
 import qs.DCommon.Widgets
 
@@ -16,6 +17,13 @@ FocusScope {
     readonly property bool engaged: hovered || Window.active || confirmationPath !== ""
     signal closeRequested
     signal keyboardActivity
+
+    function slideDeletedCard(messageId) {
+        const index = root.daemon.messages.findIndex(message => message.id === messageId);
+        history.forceLayout();
+        const card = index >= 0 ? history.itemAtIndex(index) as MessageCard : null;
+        return card?.message.id === messageId ? card.slideOut() : 0;
+    }
 
     HoverHandler { id: presence }
     Keys.onShortcutOverride: root.keyboardActivity()
@@ -70,7 +78,8 @@ FocusScope {
 
             StyledText {
                 Layout.fillWidth: true
-                text: "Gotify"
+                text: "Gotify Notification Center"
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
                 color: Theme.surfaceText
@@ -139,7 +148,24 @@ FocusScope {
             fadeEdges: false
             rowFadeEnabled: false
             spacing: Theme.spacingM
-            model: root.daemon.messages
+            model: ScriptModel {
+                values: root.daemon.messages
+                objectProp: "id"
+            }
+
+            function showNewest() {
+                if (!root.daemon.centerVisible)
+                    return;
+                forceLayout();
+                positionViewAtBeginning();
+            }
+
+            Connections {
+                target: root.daemon
+                function onLiveMessageArrived() {
+                    Qt.callLater(history.showNewest);
+                }
+            }
             footer: ColumnLayout {
                 width: history.width
                 spacing: Theme.spacingS
@@ -163,17 +189,131 @@ FocusScope {
                 }
             }
 
-            delegate: Rectangle {
+            delegate: MessageCard {}
+
+            component MessageCard: Rectangle {
                 id: card
                 required property var modelData
                 readonly property var message: modelData
                 readonly property int priority: message.priority ?? 0
+                readonly property bool panelVisible: root.daemon.centerVisible
+                readonly property bool motionEnabled: !SettingsData.reduceMotion && Theme.popoutAnimationDuration > 0
+                property real arrivalOffset: 0
+                property real removalOffset: 0
+                property real arrivalHighlight: 0
+                property bool readyForArrival: false
                 width: history.width
                 implicitHeight: details.implicitHeight + Theme.spacingM * 2
                 radius: Theme.cornerRadiusM
                 color: cardHover.hovered ? Theme.surfaceContainerHigh : Theme.cardSurface
                 border.color: Theme.outlineVariant
                 border.width: 1
+
+                transform: Translate {
+                    x: card.removalOffset
+                    y: card.arrivalOffset
+                }
+
+                function slideOut() {
+                    if (!motionEnabled || width <= 0)
+                        return 0;
+                    removalSlide.to = root.daemon.position === "left" ? -width : width;
+                    removalSlide.duration = Math.round(2 * Theme.popoutAnimationDuration);
+                    removalSlide.start();
+                    return removalSlide.duration;
+                }
+
+                NumberAnimation {
+                    id: removalSlide
+                    target: card
+                    property: "removalOffset"
+                    easing.type: Easing.InCubic
+                }
+
+                function clearArrivalEffect() {
+                    arrivalSlide.stop();
+                    arrivalAccent.stop();
+                    arrivalOffset = 0;
+                    arrivalHighlight = 0;
+                }
+
+                onPanelVisibleChanged: {
+                    if (panelVisible)
+                        startArrivalEffect();
+                    else
+                        clearArrivalEffect();
+                }
+                onMotionEnabledChanged: if (!motionEnabled && arrivalAccent.running) clearArrivalEffect()
+
+                Component.onCompleted: {
+                    readyForArrival = true;
+                    startArrivalEffect();
+                }
+
+                function startArrivalEffect() {
+                    if (!readyForArrival || !panelVisible)
+                        return;
+                    const remaining = root.daemon.takeArrival(message.id);
+                    if (remaining <= 0)
+                        return;
+                    if (motionEnabled) {
+                        arrivalOffset = -Theme.spacingXL;
+                        arrivalSlide.duration = Math.min(remaining, Math.round(2 * Theme.popoutAnimationDuration));
+                        arrivalSlide.start();
+                    }
+                    arrivalHighlight = 1;
+                    accentFade.duration = motionEnabled ? Math.min(remaining, 1000) : 0;
+                    accentHold.duration = remaining - accentFade.duration;
+                    arrivalAccent.start();
+                }
+
+                NumberAnimation {
+                    id: arrivalSlide
+                    target: card
+                    property: "arrivalOffset"
+                    to: 0
+                    easing.type: Easing.OutCubic
+                }
+
+                SequentialAnimation {
+                    id: arrivalAccent
+                    PauseAnimation { id: accentHold }
+                    NumberAnimation {
+                        id: accentFade
+                        target: card
+                        property: "arrivalHighlight"
+                        to: 0
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: card.radius
+                    visible: opacity > 0
+                    opacity: card.arrivalHighlight * 0.35
+                    color: Theme.surfaceContainerHighest
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: card.radius
+                    visible: opacity > 0
+                    opacity: card.arrivalHighlight
+                    color: "transparent"
+                    border.color: Theme.success
+                    border.width: card.border.width
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: card.border.width
+                        radius: Math.max(0, card.radius - anchors.margins)
+                        visible: card.motionEnabled
+                        color: "transparent"
+                        opacity: 0.22
+                        border.color: Theme.success
+                        border.width: card.border.width
+                    }
+                }
 
                 HoverHandler { id: cardHover }
 
@@ -222,7 +362,7 @@ FocusScope {
                             iconName: "delete"
                             Accessible.name: "Delete message"
                             enabled: root.daemon.connected && !root.daemon.deleting
-                            onClicked: root.daemon.deleteMessages("/message/" + card.message.id)
+                            onClicked: root.daemon.deleteMessages("/message/" + card.message.id, card.message.id)
                         }
                     }
 

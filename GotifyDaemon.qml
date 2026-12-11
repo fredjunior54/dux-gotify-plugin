@@ -11,6 +11,11 @@ import qs.Widgets
 PluginComponent {
     id: root
 
+    signal liveMessageArrived
+    readonly property int arrivalHighlightDuration: 4000
+    readonly property bool centerVisible: panel.isVisible
+    property var pendingArrivals: new Map()
+
     property bool connected: false
     property bool hasNewMessages: false
     property string connectionStatus: "Not configured"
@@ -79,6 +84,7 @@ PluginComponent {
         trialSocketError = "";
         retry.stop();
         syncRetry.stop();
+        deleteSlideTimer.stop();
         closeSocket();
         for (const request of requests.slice())
             request.cancel();
@@ -342,6 +348,12 @@ PluginComponent {
         messages = Array.from(merged.values()).sort((a, b) => b.id - a.id);
     }
 
+    function takeArrival(id) {
+        const deadline = pendingArrivals.get(id) ?? 0;
+        pendingArrivals.delete(id);
+        return Math.max(0, deadline - Date.now());
+    }
+
     function receive(raw) {
         let message;
         try { message = JSON.parse(raw); } catch (_) { return; }
@@ -353,6 +365,15 @@ PluginComponent {
         newestLive = Math.max(newestLive, message.id);
         if (!synchronizing && highWater !== null)
             highWater = Math.max(highWater, message.id);
+        const isNew = !messages.some(existing => existing.id === message.id);
+        if (isNew) {
+            const now = Date.now();
+            for (const [id, deadline] of pendingArrivals) {
+                if (deadline <= now)
+                    pendingArrivals.delete(id);
+            }
+            pendingArrivals.set(message.id, now + arrivalHighlightDuration);
+        }
         merge([message]);
         if (!application(message.appid))
             refreshApplications();
@@ -362,9 +383,13 @@ PluginComponent {
             const screen = CompositorService.getFocusedScreen();
             if (screen)
                 showCenter(screen, true);
+            else
+                pendingArrivals.delete(message.id);
         } else if (!pointerVisited && !panelHover.hovered && !panel.loadedItem?.confirmationPath) {
             dismissTimer.restart();
         }
+        if (isNew && panel.isVisible)
+            liveMessageArrived();
     }
 
     function synchronize() {
@@ -400,6 +425,7 @@ PluginComponent {
 
     function resetHistory() {
         ++historyRevision;
+        pendingArrivals.clear();
         messages = [];
         nextCursor = 0;
         hasMore = true;
@@ -502,22 +528,54 @@ PluginComponent {
         }
     }
 
-    function deleteMessages(path) {
+    function deleteMessages(path, messageId) {
         if (deleting || !connected)
             return;
         deleting = true;
         requestError = "";
         request("DELETE", path, (status, data) => {
-            deleting = false;
             if (status < 200 || status >= 300) {
+                deleting = false;
                 requestError = "Could not delete messages.";
                 return;
             }
+            if (messageId !== undefined) {
+                const duration = panel.isVisible ? (panel.loadedItem?.slideDeletedCard(messageId) ?? 0) : 0;
+                if (duration > 0) {
+                    // Keep the row in the model until its exit finishes, even if the panel closes.
+                    deleteSlideTimer.messageId = messageId;
+                    deleteSlideTimer.interval = duration;
+                    deleteSlideTimer.restart();
+                } else {
+                    finishMessageDeletion(messageId);
+                }
+                return;
+            }
+            deleting = false;
             resetHistory();
             loadMore();
             if (connected)
                 synchronize();
         });
+    }
+
+    function finishMessageDeletion(messageId) {
+        pendingArrivals.delete(messageId);
+        messages = messages.filter(message => message.id !== messageId);
+        deleting = false;
+        if (historyBusy) {
+            ++historyRevision;
+            historyBusy = false;
+            loadMore();
+        }
+        if (synchronizing && connected)
+            synchronize();
+    }
+
+    Timer {
+        id: deleteSlideTimer
+        property var messageId
+        onTriggered: root.finishMessageDeletion(messageId)
     }
 
     function acknowledge() {
@@ -593,7 +651,11 @@ PluginComponent {
             onHoveredChanged: root.updateDismissal()
         }
 
-        onRevealed: root.updateDismissal()
+        onRevealed: {
+            root.updateDismissal();
+            if (root.preview)
+                root.liveMessageArrived();
+        }
         Binding on slideoutWidth {
             when: (panel.modelData?.width ?? 0) > 0 && (panel.modelData?.height ?? 0) > 0
             value: {
@@ -605,6 +667,7 @@ PluginComponent {
             }
         }
         onAboutToHide: {
+            root.pendingArrivals.clear();
             if (loadedItem)
                 loadedItem.confirmationPath = "";
             dismissTimer.stop();

@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.23</strong></p>
+<p align="center"><strong>Version 0.1.27</strong></p>
 
 <p align="center">
   <a href="https://github.com/fredjunior54/dux-gotify-plugin/tags"><img src="https://img.shields.io/github/v/tag/fredjunior54/dux-gotify-plugin?sort=semver&amp;label=version&amp;color=8B5CF6" alt="Latest version tag"></a>
@@ -113,9 +113,9 @@ dms ipc call gotify toggle
 
 This opens the center on the focused monitor or closes it if it is already open. It does not disable the plugin or require a bar widget.
 
-- A live message opens a preview and plays the Dux notification sound, subject to the shell's sound and mute settings. The center closes after the Dux normal notification timeout if left unattended, whether opened automatically or by shortcut (five seconds if the Dux timeout is disabled). Moving the pointer over the center cancels the timeout. Move it away or press the shortcut again to close.
+- A live message opens a preview or returns the open center to the newest message. The new card slides in from above and gets a brief green border and a lighter background. With reduced motion or animations turned off, the highlight stays static. Live messages also play the Dux notification sound, subject to the shell's sound and mute settings. The center closes after the Dux normal notification timeout if left unattended, whether opened automatically or by shortcut (five seconds if the Dux timeout is disabled). Moving the pointer over the center cancels the timeout. Move it away or press the shortcut again to close.
 - The center shows messages from **all applications**, newest first. Hover over any card to highlight it.
-- Select **Load older messages** for more history. The trash icon deletes one message. **Clear all** deletes all messages from the server after confirmation.
+- Select **Load older messages** for more history. The trash icon deletes one message. After Gotify confirms the deletion, the card slides out toward the panel's screen edge, or disappears immediately with reduced motion. **Clear all** deletes all messages from the server after confirmation.
 - HTTP and HTTPS links in Markdown messages and Gotify message buttons open in your default browser. Buttons use the destination URL only; the plugin does not send the action's HTTP method, headers, or body.
 - Application icons refresh when the center opens or reconnects.
 

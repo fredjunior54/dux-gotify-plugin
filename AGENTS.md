@@ -13,6 +13,7 @@
 - Store credentials in `GOTIFY_URL` and `GOTIFY_CLIENT_TOKEN`. `NOTIFICATION_CENTER_POSITION` is independent: `right` (default) or `left`. Keep the side when revoking and preserve credentials, drafts, and connection state when changing sides. `NOTIFICATION_CENTER_BACKGROUND` is `default` or `transparent` and must not affect credentials or placement. Use Dux's slideout backdrop API and keep the Connected effect native. Inherit the normal timeout for an unattended slideout; pointer entry cancels it and pointer exit dismisses after a short grace period. Never log client tokens, authenticated stream URLs, or raw authenticated responses. Do not commit credentials or Dux settings files.
 - Keep repository metadata in `plugins/gotify.json` for Dux's native source link. Do not duplicate the link in the plugin's Settings form or patch the shell.
 - Keep one newest-first timeline for all applications. Use native hover colors.
+- Documented Qt Quick animation APIs are allowed. Prefer documented Dux animation APIs when they fit. Use semantic theme colors and respect Dux motion preferences, including reduced motion.
 
 ## Verification
 
@@ -25,6 +26,5 @@
 
 ## Versioning and delivery
 
-1. At the end of every iteration that changes source code or documentation, review and stage only the intended changes. Keep any other files that display the version in sync. Only the project owner can change the major or minor version.
-2. Run `./scripts/bump-version.sh "fix: recover missed notifications 🔔"` once with a short American English Conventional Commit subject that describes the work and includes a relevant emoji. The script increments the patch in `plugin.json`, synchronizes `README.md`, commits the staged changes, and creates an annotated `vMAJOR.MINOR.PATCH` tag on that commit.
-3. Push the branch and that specific tag together (for example, `git push --atomic origin main v0.1.9`). Do not push all tags or replace existing tags. If the push fails, report it and stop. GitHub Actions publishes a release with generated notes for each pushed version tag; confirm the workflow and release after pushing.
+1. At the end of every iteration that changes source code or documentation, run `./scripts/bump-version.sh` once. The script increments the patch in `plugin.json` and synchronizes `README.md`. Only the project owner can change the major or minor version.
+2. Review the diff and leave the changes local and unstaged for the project owner to test. This repository is an exception to the global Git delivery routine: only the project owner may stage, commit, create release tags, or push. Do not publish a release on the owner's behalf.
