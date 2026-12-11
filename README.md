@@ -4,7 +4,7 @@
 
 <h1 align="center">dux-gotify-plugin</h1>
 
-<p align="center"><strong>Version 0.1.27</strong></p>
+<p align="center"><strong>Version 0.1.28</strong></p>
 
 <p align="center">
   <a href="https://github.com/fredjunior54/dux-gotify-plugin/tags"><img src="https://img.shields.io/github/v/tag/fredjunior54/dux-gotify-plugin?sort=semver&amp;label=version&amp;color=8B5CF6" alt="Latest version tag"></a>
@@ -15,6 +15,8 @@
 > A Gotify notification center for Dux Shell.
 
 This **Dux Shell daemon plugin** shows live Gotify notifications in a native slideout. It uses one WebSocket connection across all monitors, with no bar widget, external service, or local message database. Message history stays on the Gotify server.
+
+[**Watch the Gotify Notification Center demo (MP4)**](assets/gotify-notification-center.mp4)
 
 <p align="center">
   <img src="assets/screenshots/screenshot-central.jpg" alt="Gotify notification center in Dux Shell showing live messages and the Clear all button">
