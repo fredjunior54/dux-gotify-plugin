@@ -26,6 +26,10 @@
 
 ## Versioning and delivery
 
-1. At the end of every iteration that changes source code or documentation, run `./scripts/bump-version.sh` once. The script increments the patch in `plugin.json` and synchronizes `README.md`. Only the project owner can change the major or minor version.
-2. After validation, review the diff, stage only the intended changes, verify the staged paths, then commit and push the branch. If the push fails, report it and stop.
-3. Every version bump requires a matching annotated `vMAJOR.MINOR.PATCH` tag on the commit that contains the bump and a corresponding GitHub Release. The project owner creates and pushes the tag, then verifies that the GitHub Actions release workflow published the release. A branch push alone does not complete the release.
+At the end of every iteration that changes source code or documentation, no matter how small, the assistant completes the following delivery steps:
+
+1. Run `./scripts/bump-version.sh` once to increment only the patch. Only the project owner may change the major or minor version.
+2. Read `.version` from `plugin.json` as the source of truth. Verify that `README.md` and any other files or plugin UI that display the release version match it. Do not change `requires_dms` as part of a release bump.
+3. Validate the change, review the diff, stage only the intended files, verify the staged paths, and commit with a descriptive Conventional Commit subject in American English.
+4. Push the branch. If the push fails, report it and stop before tagging.
+5. Create and push the matching annotated `vMAJOR.MINOR.PATCH` tag on the exact commit pushed for the bump. GitHub Actions publishes the corresponding GitHub Release as **Latest**. Verify that the tag points to the intended commit and that GitHub lists the matching release as **Latest**. If tagging or publication fails, report the failure and do not claim that the release is complete.
