@@ -28,4 +28,4 @@
 
 1. At the end of every iteration that changes source code or documentation, run `./scripts/bump-version.sh` once. The script increments the patch in `plugin.json` and synchronizes `README.md`. Only the project owner can change the major or minor version.
 2. After validation, review the diff, stage only the intended changes, verify the staged paths, then commit and push the branch. If the push fails, report it and stop.
-3. Only the project owner may create or push release tags or publish releases.
+3. Every version bump requires a matching annotated `vMAJOR.MINOR.PATCH` tag on the commit that contains the bump and a corresponding GitHub Release. The project owner creates and pushes the tag, then verifies that the GitHub Actions release workflow published the release. A branch push alone does not complete the release.
