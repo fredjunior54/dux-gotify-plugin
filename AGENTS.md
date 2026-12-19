@@ -27,4 +27,5 @@
 ## Versioning and delivery
 
 1. At the end of every iteration that changes source code or documentation, run `./scripts/bump-version.sh` once. The script increments the patch in `plugin.json` and synchronizes `README.md`. Only the project owner can change the major or minor version.
-2. Review the diff and leave the changes local and unstaged for the project owner to test. This repository is an exception to the global Git delivery routine: only the project owner may stage, commit, create release tags, or push. Do not publish a release on the owner's behalf.
+2. After validation, review the diff, stage only the intended changes, verify the staged paths, then commit and push the branch. If the push fails, report it and stop.
+3. Only the project owner may create or push release tags or publish releases.

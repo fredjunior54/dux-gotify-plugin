@@ -18,6 +18,29 @@ FocusScope {
     signal closeRequested
     signal keyboardActivity
 
+    function formatMessageDateTime(timestamp) {
+        const date = new Date(timestamp);
+        if (isNaN(date.getTime()))
+            return "";
+
+        const locale = I18n.locale();
+        let format = SettingsData.clockDateFormat || locale.dateFormat(Locale.ShortFormat);
+        // Qt date patterns can quote literal text, including the letter y.
+        let hasYear = false;
+        format = format.replace(/'[^']*'|yyyy|yy/g, token => {
+            if (token[0] === "'")
+                return token;
+            hasYear = true;
+            return "yyyy";
+        });
+        if (!hasYear) {
+            const numeric = format.match(/^(?:M{1,2}([/.\-])d{1,2}|d{1,2}([/.\-])M{1,2})$/);
+            format += (numeric ? (numeric[1] || numeric[2]) : " ") + "yyyy";
+        }
+        return date.toLocaleDateString(locale, format) + " "
+            + date.toLocaleTimeString(locale, SettingsData.getEffectiveTimeFormat());
+    }
+
     function slideDeletedCard(messageId) {
         const index = root.daemon.messages.findIndex(message => message.id === messageId);
         history.forceLayout();
@@ -351,7 +374,7 @@ FocusScope {
 
                             StyledText {
                                 Layout.fillWidth: true
-                                text: Qt.formatDateTime(new Date(card.message.date), Qt.locale("en_US").dateTimeFormat(Locale.ShortFormat))
+                                text: root.formatMessageDateTime(card.message.date)
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
                                 color: Theme.surfaceTextSecondary
